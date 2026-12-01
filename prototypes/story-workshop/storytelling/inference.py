@@ -19,13 +19,16 @@ PHASES = {
     "propose": "Draft a short new passage from your specialist perspective.",
     "review": (
         "Evaluate the target proposal against canon, timeline, character, the user request, "
-        "coherence, narrative quality, and any alternative proposals. Reject contradictions. "
-        "Give specific fixes in suggested_revision. Do not review your own work."
+        "coherence, and narrative quality. Judge the target independently as the next passage. "
+        "Different events in alternative drafts may be combined or dropped during synthesis. "
+        "Reject canon contradictions and give specific required fixes. If approved, return "
+        'issues: [] and suggested_revision: "". Do not put praise or optional edits in issues.'
     ),
     "revise": "Rewrite your target proposal to address the supplied peer feedback.",
     "synthesise": (
         "Write a single new passage using only the mutually reviewed candidate material. "
-        "Resolve overlaps and preserve canon. Return only new prose in proposal."
+        "Choose one consistent sequence when alternatives overlap. Preserve canon. "
+        "Return only new prose in proposal."
     ),
 }
 
@@ -97,7 +100,10 @@ class Ollama:
         endpoint = f"{self.url}/api/generate"
         if self.schema_supported:
             response = await self.client.post(endpoint, json=payload, timeout=self.timeout)
-            if response.status_code != 501 or "structured output is unavailable" not in response.text.lower():
+            unsupported = response.status_code == 501 and (
+                "structured output is unavailable" in response.text.lower()
+            )
+            if not unsupported:
                 return response
             self.schema_supported = False
             log.info("inference_prompt_schema_fallback model=%s", self.model)

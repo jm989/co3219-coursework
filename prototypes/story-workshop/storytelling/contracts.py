@@ -17,15 +17,22 @@ class Story(BaseModel):
 
 class Contribution(BaseModel):
     proposal: str = Field(min_length=1, max_length=4500)
-    reasoning_summary: str = Field(min_length=1, max_length=450)
-    identified_conflicts: list[str] = Field(default_factory=list, max_length=8)
+    reasoning_summary: str = Field(min_length=1, max_length=450, description="One short sentence explaining the passage.")
+    identified_conflicts: list[str] = Field(
+        default_factory=list, max_length=8,
+        description="Unresolved contradictions in the returned passage. Empty when none remain.",
+    )
 
 
 class Review(BaseModel):
-    approved: bool
+    approved: bool = Field(description="True when there is no blocking issue and the story may advance.")
     score: float = Field(ge=0, le=1)
-    issues: list[str] = Field(max_length=8)
-    suggested_revision: str = Field(max_length=600)
+    issues: list[str] = Field(
+        max_length=8, description="Blocking issues only. Use an empty list for approval.",
+    )
+    suggested_revision: str = Field(
+        max_length=600, description="Required changes for rejection. Use an empty string for approval.",
+    )
 
 
 class Task(BaseModel):
