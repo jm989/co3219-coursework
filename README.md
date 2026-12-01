@@ -7,6 +7,29 @@ K3s hosts the storytelling application across `cloud1`, `cloud2`, and `cloud3`. 
 - `k8s/postgres.yaml` defines the PostgreSQL StatefulSet and internal Services. The existing deployment on `cloud1` passed a pod replacement persistence test.
 - Application migrations, the story API, the coordinator, and the workers are the next milestone.
 
+On `jayden/story-api`, `migrations/001_initial.sql` provides a transactional,
+replay-safe first schema for stories, versions, rounds, leases and agent results.
+It is not yet deployed or integrated with a running API. The worker contract
+remains proposed until reconciled with Siji's implementation.
+
+## Local migration tests
+
+Install PostgreSQL 17 (`brew install postgresql@17` on macOS), then run:
+
+```bash
+python3 tests/database/run_local.py
+```
+
+The runner starts an isolated temporary PostgreSQL cluster with a private Unix
+socket and no TCP listener, applies the migration twice, checks key constraints
+and version-checked updates, then stops it and removes the temporary data.
+It does not connect to Kubernetes or change the shared database. Set
+`POSTGRES_BIN` to your PostgreSQL binary directory on other systems.
+These tests do not yet verify concurrent API operations or the worker protocol.
+Application role permissions, backup/restore, task claiming and coordinator
+commit transactions are still pending. Do not deploy this branch's migration
+to the shared database before coordinating the change.
+
 ## Responsibilities
 
 | Owner | First milestone | Follow-up |
@@ -16,6 +39,9 @@ K3s hosts the storytelling application across `cloud1`, `cloud2`, and `cloud3`. 
 | Both | Agree on the worker API before the branches diverge. Review each other's pull requests. Run the first cross-node story round together. | Agree on the minimum web demo once the round works. Prepare the group demo and capture evidence for the individual reports. |
 
 ## First integration milestone
+
+Draft for joint review: [Worker API v1 proposal](docs/worker-api-proposal.md).
+This contract is proposed, not yet agreed or implemented.
 
 1. Agree on how a worker claims a task and submits a proposal or review. Record an example request and response in the repo with a task ID, task type, story version, story context, and the expected behavior for retries and stale results.
 2. Jayden tests the API and coordinator against fixed worker results. Siji tests the worker against the agreed examples. Both can do this in local environments.
