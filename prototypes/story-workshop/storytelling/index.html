@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Workshop</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.55 system-ui; color: #192a24; background: #f3f3eb }
+  body { max-width: 1080px; margin: auto; padding: 2rem 1.25rem }
+  h1 { font: 3rem/1.1 Georgia, serif; margin: .25rem 0 1.5rem }
+  h2 { margin-top: 0; font-size: 1.2rem }
+  main { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: start }
+  section, aside { background: #fff; padding: 1.25rem; border: 1px solid #d6ded3; border-radius: .65rem }
+  #prose { white-space: pre-wrap; overflow-wrap: anywhere; font: 1.18rem/1.65 Georgia, serif }
+  textarea { display: block; box-sizing: border-box; width: 100%; margin: .3rem 0 .75rem; padding: .5rem; font: inherit }
+  button { background: #245044; border: 0; color: white; padding: .6rem 1rem; border-radius: .35rem; font: inherit; cursor: pointer }
+  button:disabled { opacity: .55 }
+  #status { min-height: 1.55rem; margin-bottom: 0 }
+  details { margin: .75rem 0; padding-top: .65rem; border-top: 1px solid #d6ded3 }
+  summary { cursor: pointer; overflow-wrap: anywhere }
+  li { overflow-wrap: anywhere; margin-bottom: .5rem }
+  @media(max-width: 750px) { main { grid-template-columns: 1fr } h1 { font-size: 2.25rem } }
+</style>
+</head>
+<body>
+<h1>Story Workshop</h1>
+<main>
+<section>
+  <h2>Committed story <small id="version"></small></h2>
+  <p id="prose">Loading story…</p>
+  <form>
+    <label for="prompt">What should happen next?</label>
+    <textarea id="prompt" required maxlength="1000" rows="3"></textarea>
+    <button>Send request</button>
+    <p id="status" role="status"></p>
+  </form>
+</section>
+<aside>
+  <h2>Storytelling rounds</h2>
+  <p id="activity">Loading activity…</p>
+  <div id="rounds"></div>
+</aside>
+</main>
+<script>
+const storyId = new URLSearchParams(location.search).get("story") || "demo";
+const base = "/api/stories/" + encodeURIComponent(storyId);
+const get = id => document.getElementById(id);
+let previous = "";
+let version = -1;
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+async function json(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed.");
+  return data;
+}
+
+function showRounds(rounds) {
+  const serialised = JSON.stringify(rounds);
+  if (serialised === previous) return;
+  previous = serialised;
+  const open = new Set([...get("rounds").querySelectorAll("details[open]")].map(node => node.dataset.id));
+  const cards = rounds.map((round, index) => {
+    const details = element("details", "");
+    details.dataset.id = round.id;
+    details.open = open.has(round.id) || (open.size === 0 && index === 0);
+    details.append(element("summary", round.id.slice(0, 8) + " · " + round.status +
+      (round.version ? " · v" + round.version : "")));
+    if (round.error) details.append(element("p", round.error));
+    const list = element("ul", "");
+    for (const event of round.events) {
+      const output = event.output;
+      const title = event.state === "stale"
+        ? "Story changed after v" + event.base_version + ". Regenerating."
+        : [event.agent, event.phase, event.target, event.state].filter(Boolean).join(" · ");
+      const item = element("li", title);
+      if (output) {
+        const description = output.proposal
+          ? [output.proposal, ...output.identified_conflicts].join(" ")
+          : [(output.approved ? "Approved" : "Changes requested") + " (" + output.score + ")",
+             ...output.issues, output.suggested_revision].filter(Boolean).join(" ");
+        item.append(element("div", description));
+      }
+      list.append(item);
+    }
+    details.append(list);
+    return details;
+  });
+  get("rounds").replaceChildren(...cards);
+}
+
+async function refresh() {
+  try {
+    const [story, rounds] = await Promise.all([json(base), json(base + "/rounds")]);
+    if (version !== story.version) {
+      version = story.version;
+      get("version").textContent = "· v" + story.version;
+      get("prose").textContent = story.content;
+    }
+    showRounds(rounds);
+    const active = rounds.filter(round => ["queued", "running"].includes(round.status)).length;
+    get("activity").textContent = active ? active + " round(s) in progress" :
+      rounds.length ? "No rounds in progress." : "No storytelling rounds yet.";
+  } catch (error) {
+    get("activity").textContent = error.message;
+  } finally {
+    setTimeout(refresh, 1500);
+  }
+}
+
+document.querySelector("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  get("status").textContent = "Sending…";
+  try {
+    const round = await json(base + "/rounds", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({prompt: get("prompt").value})
+    });
+    get("status").textContent = "Queued round " + round.id.slice(0, 8) + ".";
+    get("prompt").value = "";
+  } catch (error) {
+    get("status").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+refresh();
+</script>
+</body>
+</html>

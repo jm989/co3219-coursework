@@ -1,0 +1,292 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: story-workshop-demo
+data:
+  BACKEND_MODE: "demo"
+  INFERENCE_MODE: "mock"
+  MAX_REVISIONS: "1"
+  PLOT_WORKER_URL: "http://story-plot:8080"
+  CHARACTER_WORKER_URL: "http://story-character:8080"
+  CONTINUITY_WORKER_URL: "http://story-continuity:8080"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-plot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: story-plot
+  template:
+    metadata:
+      labels:
+        app: story-plot
+        app.kubernetes.io/part-of: story-workshop
+        story-workshop-worker: 'true'
+    spec:
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    story-workshop-worker: 'true'
+      containers:
+        - name: app
+          image: story-workshop:demo
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "storytelling.worker:app", "--host", "0.0.0.0", "--port", "8080", "--timeout-graceful-shutdown", "20"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: story-workshop-demo
+          env:
+            - name: AGENT_ROLE
+              value: plot
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 192Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: story-plot
+spec:
+  selector:
+    app: story-plot
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-character
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: story-character
+  template:
+    metadata:
+      labels:
+        app: story-character
+        app.kubernetes.io/part-of: story-workshop
+        story-workshop-worker: 'true'
+    spec:
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    story-workshop-worker: 'true'
+      containers:
+        - name: app
+          image: story-workshop:demo
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "storytelling.worker:app", "--host", "0.0.0.0", "--port", "8080", "--timeout-graceful-shutdown", "20"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: story-workshop-demo
+          env:
+            - name: AGENT_ROLE
+              value: character
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 192Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: story-character
+spec:
+  selector:
+    app: story-character
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-continuity
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: story-continuity
+  template:
+    metadata:
+      labels:
+        app: story-continuity
+        app.kubernetes.io/part-of: story-workshop
+        story-workshop-worker: 'true'
+    spec:
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    story-workshop-worker: 'true'
+      containers:
+        - name: app
+          image: story-workshop:demo
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "storytelling.worker:app", "--host", "0.0.0.0", "--port", "8080", "--timeout-graceful-shutdown", "20"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: story-workshop-demo
+          env:
+            - name: AGENT_ROLE
+              value: continuity
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 192Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: story-continuity
+spec:
+  selector:
+    app: story-continuity
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-coordinator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: story-coordinator
+  template:
+    metadata:
+      labels:
+        app: story-coordinator
+        app.kubernetes.io/part-of: story-workshop
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: app
+          image: story-workshop:demo
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "storytelling.coordinator:app", "--host", "0.0.0.0", "--port", "8080", "--timeout-graceful-shutdown", "20"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: story-workshop-demo
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 192Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: story-coordinator
+spec:
+  selector:
+    app: story-coordinator
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
