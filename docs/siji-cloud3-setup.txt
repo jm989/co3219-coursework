@@ -1,0 +1,123 @@
+CO3219 cloud3 worker setup for Siji
+Prepared 24 November 2026
+
+Historical setup reference. The setup log records that cloud3 joined and
+passed cross-Mac pod networking on 28 November. Verify current node status
+before using these instructions to provision or rebuild the worker.
+
+Run these commands INSIDE your cloud3 Ubuntu VM, one command at a time.
+Jayden must keep cloud1 running. Your VM needs internet access and Tailscale
+connected to the same tailnet as cloud1.
+
+1. CHECK NETWORKING AND FIREWALL
+
+tailscale ip -4
+
+Shows your VM's Tailscale address. Expected: 100.112.100.107.
+If it differs, use your actual address in the configuration in step 3.
+
+tailscale ping cloud1
+
+Tests connectivity to Jayden's server. A pong through DERP is a working
+relayed connection. If this fails, resolve connectivity before continuing.
+
+sudo ufw status
+
+Checks Ubuntu's firewall. If active, send Jayden the rules and pause setup
+so the cluster traffic rules can be configured. Do not disable it blindly.
+
+2. DISABLE SWAP
+
+sudo swapoff -a
+
+Disables active swap for the current session. With a 2 GB VM, keep other
+workloads minimal and monitor memory pressure.
+
+sudo cp -a /etc/fstab /etc/fstab.before-k3s
+
+Backs up the boot configuration. Run this once before editing.
+
+sudo env TERM=xterm-256color nano /etc/fstab
+
+Opens the editor using a terminal type compatible with Ghostty over SSH.
+Find the active swap entry (usually beginning /swap.img) and add # at its
+start. Leave other entries unchanged. If there is no swap entry, do not
+add one. Save with Ctrl+O, Enter, then exit with Ctrl+X.
+
+swapon --show
+
+Expected: no output, meaning no active swap.
+
+grep -n swap /etc/fstab
+
+Displays swap-related lines. The swap entry should be commented out with #.
+
+3. CREATE THE WORKER CONFIGURATION
+
+sudo mkdir -p /etc/rancher/k3s
+
+Creates the configuration directory.
+
+sudo touch /etc/rancher/k3s/config.yaml
+
+Creates the configuration file if absent.
+
+sudo chmod 600 /etc/rancher/k3s/config.yaml
+
+Restricts access to the file owner because it will contain the join token.
+
+sudo env TERM=xterm-256color nano /etc/rancher/k3s/config.yaml
+
+Enter the following YAML. Replace PASTE_JOIN_TOKEN_HERE with the token
+Jayden supplies privately; retain the quotation marks. Use your actual
+Tailscale IP if it differs from the address shown.
+
+server: "https://100.117.225.32:6443"
+token: "PASTE_JOIN_TOKEN_HERE"
+node-name: cloud3
+node-ip: "100.112.100.107"
+flannel-iface: tailscale0
+
+server points to cloud1's Kubernetes endpoint.
+token authenticates this worker's join.
+node-name identifies the worker as cloud3.
+node-ip advertises its Tailscale address.
+flannel-iface selects Tailscale for cross-node container communication.
+
+Save with Ctrl+O, Enter, then exit with Ctrl+X.
+Keep the token out of screenshots, shared files, Git and chat transcripts.
+
+4. INSTALL K3S
+
+curl -sfL https://get.k3s.io -o /tmp/install-k3s.sh
+
+Downloads the official K3s installer. Stop if the download fails.
+
+sudo env INSTALL_K3S_VERSION='v1.37.2+k3s1' sh /tmp/install-k3s.sh agent
+
+Installs the same version observed on cloud1 and cloud2. The agent argument
+selects the worker role and reads the configuration created above.
+
+sudo systemctl status k3s-agent --no-pager -l
+
+Checks whether the worker service is running. If setup fails, share the
+error with Jayden after checking it for credentials.
+
+5. JAYDEN VERIFIES THE JOIN ON CLOUD1
+
+Jayden runs this on cloud1 after allowing roughly 30 seconds for startup:
+
+sudo k3s kubectl get nodes -o wide
+
+Expected: cloud1, cloud2 and cloud3 all Ready, using their Tailscale IPs.
+Workers displaying <none> under ROLES is normal.
+Cross-node container networking will be tested separately after this.
+
+TOKEN RETRIEVAL - JAYDEN ONLY, ON CLOUD1
+
+sudo cat /var/lib/rancher/k3s/server/agent-token
+
+Jayden shares this credential privately with Siji. This instruction file
+contains no actual join token.
+
+Reference: https://docs.k3s.io/installation/configuration

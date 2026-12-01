@@ -1,0 +1,245 @@
+# CO3219 architecture and setup log
+
+Infrastructure evidence through 30 November 2026. Read dated entries in order. Earlier setup commands and pending items describe the state at the time of each entry.
+
+Working technical record for Jayden and Siji. Update confirmed results and retain dated issues as setup progresses. Individual assessment reports must be written independently; acknowledge AI assistance in design and development as required by the brief.
+
+## Agreed architecture
+
+- Three Ubuntu ARM64 VMs connected through an existing Tailscale tailnet.
+- cloud1: K3s server, PostgreSQL, story API and coordinator, initial plot agent.
+- cloud2: K3s worker, character and dialogue agent, monitoring, second API replica.
+- cloud3: K3s worker on Siji's Mac, initially one continuity and refinement agent.
+- Jayden's Mac: M3 Max, 36 GB RAM, local language model planned through Ollama.
+- Siji's Mac: M3, 8 GB RAM (corrected from an earlier 16 GB estimate). Initial cloud3 allocation proposed: 2 GB RAM and 2 vCPUs; actual allocation requires confirmation.
+- PostgreSQL stores authoritative versioned story state, tasks, proposals and reviews. Commit version checks prevent stale proposals from overwriting newer state.
+- K3s manages containers; application coordination manages proposal and review rounds.
+- Single database, single K3s server and single model service remain failure dependencies. The three VMs occupy two physical computers.
+
+## Node inventory
+
+| Node | Owner | Tailscale IPv4 | Ubuntu username | Role |
+| --- | --- | --- | --- | --- |
+| cloud1 | Jayden | 100.117.225.32 | jm989 | K3s server |
+| cloud2 | Jayden | 100.91.91.40 | jm989 | Planned worker |
+| cloud3 | Siji | 100.112.100.107 | To confirm | Planned worker |
+
+## Confirmed progress
+
+- Ubuntu 22.04 ARM64 installed on Jayden's VMs; Siji connected cloud3 to the tailnet.
+- Tailscale ping from cloud1 to cloud3 succeeded through the London DERP relay. Direct connectivity was not established during that test.
+- K3s installed on cloud1; pasted node output showed Ready and control-plane, but INTERNAL-IP was the UTM address 192.168.64.6.
+- Dedicated coursework SSH key copied to cloud1 and cloud2. Automated SSH tests succeeded on 24 November.
+- Both nodes require a password for sudo; automated privileged commands are currently unavailable.
+- Read-only inspection on 24 November found no /etc/rancher/k3s/config.yaml on cloud1 and no K3s installation on cloud2.
+- cloud2 inspection showed approximately 5.8 GiB RAM, a 19 GB root filesystem with 9.3 GB available, and active swap. Its UFW systemd service was active; actual firewall policy still needs checking with sudo ufw status.
+
+## Current configuration issue
+
+24 November: cloud1's intended K3s network configuration was missing. A candidate file was created at /home/jm989/cloud1-k3s-config.yaml with:
+
+```yaml
+node-name: cloud1
+node-ip: "100.117.225.32"
+advertise-address: "100.117.225.32"
+flannel-iface: tailscale0
+tls-san:
+  - "100.117.225.32"
+```
+
+The user's latest install command was split at the filename, producing `config.yaml: command not found`. The user subsequently installed the file successfully and confirmed its contents with sudo cat. A restart command returned without output; the immediately following kubectl request to 127.0.0.1:6443 was refused. API readiness and service health need checking before joining workers.
+
+## Next action on cloud1
+
+Run each command separately inside cloud1. Copy commands without the shell prompt.
+
+```bash
+sudo mkdir -p /etc/rancher/k3s
+```
+
+```bash
+sudo install -m 600 /home/jm989/cloud1-k3s-config.yaml /etc/rancher/k3s/config.yaml
+```
+
+```bash
+sudo cat /etc/rancher/k3s/config.yaml
+```
+
+```bash
+sudo systemctl restart k3s
+```
+
+```bash
+sudo k3s kubectl get nodes -o wide
+```
+
+Checkpoint: cloud1 reports Ready and INTERNAL-IP 100.117.225.32. If initially NotReady, allow startup time and repeat the check.
+
+## Remaining implementation stages
+
+1. Verify cloud1 network configuration and node address.
+2. Inspect worker firewall and swap settings; configure prerequisites and join cloud2 using cloud1's installed K3s version.
+3. Prepare and join cloud3; verify all three nodes Ready.
+4. Test cross-node pod networking, service discovery and container recovery.
+5. Install and benchmark a local model; test VM access to its endpoint.
+6. Implement PostgreSQL state, persistent tasks, version-safe commits and API.
+7. Implement agent proposals, peer review, bounded revision rounds and coordination.
+8. Add the web interface, concurrent-user updates and monitoring.
+9. Measure performance, dynamic scaling and failure recovery; record limitations and prepare the group demonstration.
+
+## Record keeping
+
+Append dated outcomes after meaningful checks. Keep proposed configuration separate from verified deployment. Record contributions and AI assistance, and keep passwords, private keys and cluster join tokens out of this document.
+
+## Latest troubleshooting result
+
+24 November: configuration installed and contents verified by user output. The first kubectl check immediately after restarting K3s returned connection refused at 127.0.0.1:6443. This does not yet distinguish startup delay from a service failure. Next: check systemctl status and retry node listing; inspect recent K3s journal if the API remains unavailable.
+
+## Cloud1 network checkpoint passed
+
+24 November, approximately 17:17 UTC: user output confirms k3s.service active (running) and cloud1 Ready with INTERNAL-IP 100.117.225.32. The earlier API connection refusal cleared after startup. Logs show the Kubernetes service endpoint changing to the Tailscale address and an old tunnel to 192.168.64.6 closing. Metrics-server endpoint errors occurred during startup; current pod health has not yet been checked. Next: inspect system pods and cloud2 firewall/swap settings before worker installation.
+
+## Cloud2 prerequisite checks
+
+24 November: user confirmed `sudo ufw status` reports inactive. `swapon --show` reports /swap.img, 3.9 GB, 0 B used. Proposed next action: disable active swap and comment its /etc/fstab entry after backing up that file; completion remains pending. User requested explanations alongside all setup commands.
+
+## Ghostty terminal compatibility
+
+24 November: nano on cloud2 failed with `Error opening terminal: xterm-ghostty`. Proposed workaround: `sudo env TERM=xterm-256color nano /etc/fstab`, which selects a compatible terminal description for that editor process. Swap and fstab changes remain awaiting verification.
+
+## Cloud2 swap preparation reported complete
+
+24 November: user reported completing the swap preparation after the Nano terminal workaround. Verification output has not been supplied. Next planned stage: install cloud2 as a K3s agent with Tailscale node IP/interface and the same version observed on cloud1 (v1.37.2+k3s1). Join token must remain outside chat and documentation.
+
+## Cloud2 joined successfully
+
+24 November: user supplied kubectl get nodes -o wide confirming cloud1 and cloud2 Ready. Both run v1.37.2+k3s1. cloud1 is control-plane with INTERNAL-IP 100.117.225.32; cloud2 is a worker with INTERNAL-IP 100.91.91.40. The worker ROLES field displays <none>, which does not indicate a failure. Installation guidance used a root-restricted config.yaml with server address, agent join token, explicit node name/IP and flannel-iface tailscale0. Token values are excluded from this log. Next: join cloud3 using its own Tailscale IP, then test cross-node pod networking and service discovery; node readiness alone does not verify those paths.
+
+## Cloud3 setup handoff prepared
+
+24 November: created docs/siji-cloud3-setup.txt with command explanations, prerequisite checks, worker configuration and pinned installation version, plus server-side verification. The file contains a token placeholder only. Cloud3 installation and join remain pending confirmation.
+
+## Shared status chat reviewed on 26 November
+
+Reviewed ChatGPT chat Project Status Summary (6b05d630-7d68-83ed-9e76-91c213c262f5). User reported cloud3 successfully registered with K3s, then confirmed its VM was off when it appeared NotReady. Latest supplied system pod output showed CoreDNS, local-path-provisioner, metrics-server and Traefik ready/running on cloud1, service load balancer pods on cloud1/cloud2, and completed install jobs. A reported Running pod on offline cloud3 does not verify current availability. Latest assistant instructions proposed BusyBox HTTP test pods net-cloud1 and net-cloud2, fixed to their respective nodes. No subsequent pod creation output or cross-node HTTP result was present. Next: inspect those test pods before creating duplicates; then test HTTP both ways, DNS/service discovery and recovery. Repeat across physical computers when cloud3 returns. These observations derive from the shared chat, not a live machine inspection.
+
+## First cross-node HTTP test passed
+
+26 November: user confirmed net-cloud1 and net-cloud2 Running on their respective nodes. An HTTP request executed inside net-cloud1 to net-cloud2 pod IP on port 8080 returned net-cloud2. This verifies cloud1-to-cloud2 pod HTTP connectivity across two VMs on Jayden's Mac. Reverse direction, DNS/service routing and connectivity involving Siji's physical computer remain unverified.
+
+## Reverse cross-node HTTP test passed
+
+26 November: user confirmed an HTTP request executed inside net-cloud2 to net-cloud1 pod IP on port 8080 returned net-cloud1. Both HTTP directions between cloud1 and cloud2 now passed. Next: create a ClusterIP service targeting net-cloud2 and request it by DNS name from net-cloud1. Service/DNS results and connectivity to cloud3 remain pending.
+
+## Private cloud requirements clarification sent
+
+26 November, 17:32 Europe/London: at Jayden's explicit request, sent an email through university Outlook web to Dr Wil Ward, subject "CO3219 coursework: clarification of private cloud infrastructure requirements". Explained manually provisioned UTM VMs across two Macs, private Tailscale connectivity, K3s server/two workers, confirmed HTTP tests between cloud1/cloud2, and planned state/agent/scaling components. Asked whether this meets Tasks 1 and 2 or requires an infrastructure platform such as OpenStack, and requested minimum scope if needed. Verified the message in Sent Items. Lecturer response pending; no architecture approval has been received. DNS service test remains pending confirmation.
+
+## Infrastructure contingency prepared
+
+26 November: created infrastructure-contingency-plan.txt. Branches cover existing UTM acceptance, cloud-managed VM migration if approved, explicit OpenStack requirements, and delayed clarification. Current cluster retained; no new services, paid resources or messages created. Plan includes migration/storage/architecture constraints, portable application work, provisional workload split and dated delivery gates through 4 December noon.
+
+## Original infrastructure direction confirmed
+
+28 November: Jayden confirmed the original UTM/Tailscale/K3s direction is acceptable and instructed continuation. Wil Ward's supplied reply emphasises evidence of scalability, consistency and fault tolerance, a theoretical design that could scale to tens/hundreds/thousands of agents with additional resources, and explicit implementation limitations. Retain existing architecture; infrastructure migration contingency is inactive unless requirements change. Latest confirmed networking evidence remains bidirectional direct pod-IP HTTP between cloud1 and cloud2. Service-name/DNS test, cloud3 cross-host pod networking, recovery and application implementation have no new confirmed result in this chat.
+
+## Service discovery and routing passed
+
+28 November: user confirmed both test pods Running and services kubernetes and net-cloud2-service present. HTTP request executed in net-cloud1 to http://net-cloud2-service:8080 returned net-cloud2 as expected. This verifies in-cluster service DNS resolution and HTTP service routing from cloud1 to cloud2. Next planned test uses a separate Deployment to demonstrate replacement after deleting a managed pod; existing standalone test pods do not have a controller that recreates deleted pods. Recovery result remains pending.
+
+## Deployment replacement test passed
+
+28 November: supplied terminal transcript shows recovery-test-7f857bbfb5-p97r4 Running on cloud3 (10.42.2.3), deleted with kubectl delete pod -l app=recovery-test. Its replacement recovery-test-7f857bbfb5-67gl2 was Running on cloud2 (10.42.1.4), age 39 seconds at inspection. This confirms controller-driven pod replacement and scheduling on a different node after deliberate deletion, not recovery from a node failure or preservation of application tasks/state. The original test pod running on cloud3 shows it could execute a workload at that point; latest node Ready status needs checking. Older cloud3 describe output in the transcript reported 4 vCPUs and 4004652 KiB RAM (about 3.8 GiB), superseding the unverified proposed 2 GB/2 vCPU allocation for that observation. Next priority: verify cloud3 readiness and bidirectional HTTP across the two physical Macs.
+
+## Cross Mac pod networking passed
+
+28 November: user confirmed cloud3 Ready, creation/readiness of net-cloud3, and expected HTTP results in both directions: net-cloud1 to net-cloud3 returned net-cloud3; net-cloud3 to net-cloud1 returned net-cloud1. This verifies bidirectional pod HTTP traffic across Jayden's and Siji's physical Macs. cloud2-to-cloud3 paths and service-name routing involving cloud3 have not been separately tested. Next proposed check: scale the existing recovery-test Deployment from one to three replicas and verify all replicas Ready. This is manual horizontal pod scaling, not automatic workload-based scaling or proof of throughput improvement.
+
+## Manual replica scaling passed
+
+28 November: user confirmed recovery-test scaled to three replicas, rollout completed and pods were running. Exact node placement and rollout timing were not supplied. This confirms manual horizontal pod scaling, not automatic scaling or measured application throughput gains. Infrastructure checks completed so far: two-way cloud1/cloud2 pod HTTP, service DNS/routing cloud1 to cloud2, Deployment pod replacement, two-way cloud1/cloud3 pod HTTP and manual replica scaling. Next: save test evidence, remove temporary test resources, then establish and benchmark local model generation on Jayden's Mac. Model installation and selection remain unverified.
+
+## Local model service available
+
+28 November: user supplied Ollama client version 0.40.18; initially could not reach server, then opened Ollama macOS app. ollama list succeeded and showed qwen3.8:27b, 18 GB on disk. User also reports prior use of LM Studio / LM Studio Bionic with Gemma 4 26B A4B MLX. Neither model has yet been benchmarked for this coursework with VMs active. Disk size does not establish runtime memory, and low active-parameter count does not establish total model residency. Next: single short generation with VMs running, collect timing and memory pressure before concurrency or model selection.
+
+## Initial local model measurement
+
+28 November: user reported ollama run qwen3.8:27b elapsed 1:12.69 (72.69 s). The displayed timing command omits a prompt, so whether this measures a single noninteractive request or interactive session time requires clarification. ollama ps reports 18 GB, 100% GPU, context 4096, runner mlx. Activity Monitor screenshot shows green pressure, 36 GB physical RAM, 31.21 GB used, 14.09 GB swap used, 3.16 GB compressed, Ollama process 18.32 GB and two QEMULauncher processes showing 10.72 GB and 7.79 GB. Per-process columns do not establish VM configured RAM or a sum of unique physical memory. No pre-run swap baseline provided; swap growth during inference cannot be inferred. Story content and adherence not supplied. Runtime feasibility for concurrent agent requests remains unverified. Next: clarify timing method, verify actual VM memory allocations, and obtain a bounded single-request measurement before model choice.
+
+## Model timing clarified from full transcript
+
+28 November: full user transcript confirms both commands supplied a prompt directly, so times are noninteractive end-to-end command latency: first 107.52 s, second 72.69 s. Second request followed an ollama ps report showing model loaded, making it a warm-request observation. Both generated a scene after substantial thinking output including repeated word-count attempts. Timing includes reasoning, output, and request overhead; first may include loading. No server-level token timings supplied. Scene outputs include two named people, station setting and a retrieval goal; explicit student identification and exact word count were not verified. Next proposed optimisation is disabling thinking if supported by this model/runtime before switching models.
+
+## No thinking API baseline
+
+28 November: user supplied successful /api/generate response for qwen3.8:27b, think=false, stream=false, num_ctx=4096, num_predict=350. Client wall time 10.852 s; server total_duration 10.765121292 s; load_duration 0.002259375 s; prompt evaluation 0.323994542 s (40 tokens, 33 reported cached); generation 235 tokens in 10.436219083 s, approximately 22.5 tokens/s. done_reason=stop, so the token cap did not truncate this response. Scene explicitly identifies history students and a hard-drive retrieval goal; output exceeds requested 150 words. No thinking field returned. Model was warm based on negligible load time. Earlier CLI measurements 107.52 s and 72.69 s included thinking output; first pre-request load state unknown. This request was about 6.7 times faster than the 72.69 s run, but different output lengths, token cap and cached prompt prevent attributing the full difference to one setting. Memory-pressure/swap delta for this request and concurrent-load performance not supplied. Provisional baseline: same model with thinking disabled, bounded output and context; selection subject to application tests. Next: privately expose endpoint to coursework VMs and verify pod-to-model API reachability before adding agent concurrency.
+
+## Shared checklist snapshot refreshed
+
+28 November: reconciled shared-project-handover.txt with latest cluster tests and model benchmark, and created current-status-and-checklists.md containing completed evidence, separate proposed Jayden/Siji responsibilities, joint work and current uncertainties. Local files are prepared for upload; shared web project sources and Project Status Summary visual chat have not been modified.
+
+## Model network endpoint preparation
+
+28 November: user confirmed Mac Tailscale IPv4 100.98.95.52. ollama ps returned an empty table, meaning service reachable locally but no model currently loaded. Next instructed step: quit Ollama app, set OLLAMA_HOST to 100.98.95.52:11434 through launchctl, reopen app, and test /api/tags from cloud1. This proposed binding restricts listening to the Mac Tailscale address rather than all interfaces; actual access depends on tailnet policy and host firewall. Configuration and VM reachability remain unconfirmed. CLI clients will need OLLAMA_HOST set to this address after a Tailscale-only bind.
+
+## Ollama binding mismatch diagnosed
+
+28 November: cloud1 /api/tags requests to 100.98.95.52:11434 failed with connection refused. Mac launchctl getenv OLLAMA_HOST reports the intended Tailscale address, but lsof shows Ollama listening only at 127.0.0.1:11434. Current process did not apply the intended binding; cause of launch/environment mismatch not yet determined. Next instructed workaround: quit Ollama app, run a foreground server with explicit OLLAMA_HOST=100.98.95.52:11434, verify listener, then retry cloud1 /api/tags. No firewall changes made.
+
+## VM to model endpoint passed
+
+28 November: after explicit foreground Ollama binding, user confirmed cloud1 GET http://100.98.95.52:11434/api/tags returned models JSON including qwen3.8:27b. This verifies VM-to-Mac API reachability over Tailscale, not generation from pods. Foreground server must remain running. Next: temporary BusyBox pod on cloud2 to test /api/tags from the pod network, followed by a bounded generation request. Temporary earlier test cleanup remains unconfirmed, so use a distinct test name.
+
+## Pod to model discovery passed
+
+28 November: user confirmed model-access-test on cloud2 returned Ollama models JSON from GET http://100.98.95.52:11434/api/tags. This verifies pod network access to the Mac model service. /api/tags lists downloaded models, not loaded residency. Actual generation from a pod is next and remains unverified.
+
+## Pod generation passed
+
+29 November: user supplied successful /api/generate response executed through kubectl exec model-access-test on cloud2 to Mac Tailscale endpoint 100.98.95.52:11434. qwen3.8:27b with think=false, num_ctx=4096, num_predict=200 returned a scene, done=true, done_reason=stop. Server timing: total 13.788474 s; loading 7.222258750 s; prompt evaluation 1.961207375 s (40 tokens, none cached); generation 4.600412292 s for 117 tokens (~25.4 tokens/s). These are server timings, not measured full client/network latency. Confirms actual inference across pod-to-Mac path, not multi-agent collaboration or shared state. Earlier model-access-test termination showed Unknown/255; cause unconfirmed, SSH closure does not explain Kubernetes pod termination. User restored foreground Ollama after endpoint refusal. Background startup remains outstanding, and foreground server terminal must stay open. PostgreSQL/API/agents implementation still pending verified results.
+
+## Background model endpoint configured
+
+29 November: installed user LaunchAgent ~/Library/LaunchAgents/com.jayden.co3219.ollama.plist, validated with plutil, bootstrapped gui/501 and confirmed running. Uses /opt/homebrew/bin/ollama serve, OLLAMA_HOST=100.98.95.52:11434 and OLLAMA_NUM_PARALLEL=1. Replaced the foreground Tailscale-bound server after checking its listener; localhost application server remains separate. Verified /api/tags on Tailscale endpoint and listener process. LaunchAgent starts at user login and restarts process failures; it requires Mac awake, user session and Tailscale available. Restart-after-login and crash recovery not experimentally tested. Logs at ~/Library/Logs/CO3219/ollama.log and ollama-error.log. No additional planning document created.
+
+## PostgreSQL deployment preparation
+
+29 November: user confirmed cloud1 /api/tags access after background Ollama service replacement. Prepared k8s/postgres.yaml: PostgreSQL 17 official bookworm image, single StatefulSet replica on cloud1, two internal Services, local-path 2 Gi PVC, startup/readiness probes, resource requests/limits and password from a separately created Secret. Namespace/Secret creation and deployment remain pending. Initial postgres superuser is for bootstrap; application must use a separate least-privilege role before integration. Node-local persistence is not replication or node-failure availability. Next: verify storage class and available cloud1 disk before applying. No schema or agent API contract is implemented by this manifest.
+
+## PostgreSQL storage prerequisites confirmed
+
+30 November: user supplied default local-path StorageClass (rancher.io/local-path, Delete reclaim policy, WaitForFirstConsumer, no volume expansion) and cloud1 root filesystem 19 GB total, 8.6 GB used, 8.6 GB available, 50% use. Suitable starting capacity for a small coursework database; 2 Gi claim is not a hard quota with local-path and disk growth must be monitored. Database deployment still pending. Next: transfer prepared manifest, create storytelling namespace and random password Secret, apply StatefulSet and verify pod/PVC readiness.
+
+## Implementation workspace corrected
+
+30 November: at Jayden's request moved the PostgreSQL manifest unchanged from the ChatGPT context folder to /Users/jayden/Repos/co3219-coursework/k8s/postgres.yaml. Verified contents preserved and source removed. Removed the now-empty context k8s directory. Keep implementation code, manifests and scripts under the Repos coursework folder; retain project context and documentation in their existing folder. Directory creation does not initialise Git. Deployment remains unconfirmed.
+
+## PostgreSQL resource creation evidence
+
+30 November: user supplied screenshots confirming the following steps:
+
+- Transferred /Users/jayden/Repos/co3219-coursework/k8s/postgres.yaml to jm989@100.117.225.32:~/postgres.yaml using scp and the coursework SSH key. The cloud1 listing confirms /home/jm989/postgres.yaml exists (2317 bytes).
+- Confirmed default local-path StorageClass, Delete reclaim policy, WaitForFirstConsumer and no volume expansion. Root disk showed 19 GB total and 8.6 GB available.
+- Created namespace storytelling and Secret postgres-credentials using a generated random POSTGRES_PASSWORD. No actual password appears in the supplied screenshots.
+- Applied postgres.yaml successfully: service/postgres-headless, service/postgres and statefulset.apps/postgres created.
+
+PostgreSQL deployment evidence:
+
+![PostgreSQL manifest transfer](evidence/2026-11-30/postgres-manifest-transfer.png)
+
+![Storage checks and PostgreSQL resource creation](evidence/2026-11-30/postgres-resource-creation.png)
+
+These images establish resource creation, not a Ready database, Bound PVC, successful SQL access or persistence after pod replacement. Next: rollout status and pods/PVC/services inspection. For a shared ChatGPT project, upload the images separately if needed; uploading this Markdown file alone does not guarantee its relative images are included.
+
+## PostgreSQL readiness and storage verified
+
+30 November: screenshot confirms StatefulSet rollout completed and postgres-0 was 1/1 Running with zero restarts on cloud1, pod IP 10.42.0.28. PVC data-postgres-0 was Bound, requested capacity 2 Gi, access mode RWO, StorageClass local-path, volume mode Filesystem. Internal Service postgres had ClusterIP 10.43.84.13 on 5432/TCP, selector app=postgres; postgres-headless had no cluster IP and the same port/selector. These are observed addresses, not application configuration constants; clients should use service DNS. SQL access, data persistence after pod replacement and backup/restore remain unverified.
+
+![PostgreSQL rollout, running pod, bound storage and internal Services](evidence/2026-11-30/postgres-readiness-and-storage.png)
+
+## PostgreSQL SQL and pod replacement persistence passed
+
+30 November: supplied screenshot confirms psql access to storytelling database inside postgres-0, creation of persistence_check(id integer primary key, note text), insertion of id 1 with note "saved before pod replacement", and successful SELECT. After kubectl delete pod postgres-0 -n storytelling completed, a new exec/SELECT through the recreated postgres-0 returned the same row. This verifies database data survived pod replacement using retained storage. Explicit wait output, replacement UID and recovery duration were not captured. This is not node/disk loss recovery, replicated database HA, application consistency or remote password-authenticated client access. Next: application schema and least-privilege role, then API/coordinator integration; backup/restore remains pending.
+
+![PostgreSQL row retained after database pod replacement](evidence/2026-11-30/postgres-pod-replacement-persistence.png)
