@@ -1,0 +1,28 @@
+# CO3219 distributed storytelling coursework
+
+K3s hosts the storytelling application across `cloud1`, `cloud2`, and `cloud3`. PostgreSQL stores versioned story state. A coordinator assigns proposal and review tasks to workers.
+
+## Current implementation
+
+- `k8s/postgres.yaml` defines the PostgreSQL StatefulSet and internal Services. The existing deployment on `cloud1` passed a pod replacement persistence test.
+- Application migrations, the story API, the coordinator, and the workers are the next milestone.
+
+## Responsibilities
+
+| Owner | First milestone | Follow-up |
+| --- | --- | --- |
+| Jayden | Own the PostgreSQL application schema and migrations, application database role, story and task API, and the coordinator for one proposal and review round. Test with a fake worker. Start on `jayden/story-api`. | Demonstrate rejection of stale results, measure API and coordinator behavior under load, and document database and coordinator limitations. |
+| Siji | Own the agent worker, proposal and review handlers, model adapter, and worker deployment on `cloud3`. Test with a mock API and fixed model output. Start on `siji/agent-worker`. | Add the character and dialogue role, demonstrate recovery after worker replacement, and measure worker scaling and model throughput. |
+| Both | Agree on the worker API before the branches diverge. Review each other's pull requests. Run the first cross-node story round together. | Agree on the minimum web demo once the round works. Prepare the group demo and capture evidence for the individual reports. |
+
+## First integration milestone
+
+1. Agree on how a worker claims a task and submits a proposal or review. Record an example request and response in the repo with a task ID, task type, story version, story context, and the expected behavior for retries and stale results.
+2. Jayden tests the API and coordinator against fixed worker results. Siji tests the worker against the agreed examples. Both can do this in local environments.
+3. Run the API and coordinator on `cloud1` and the worker on `cloud3`. Complete a proposal and review round and verify that the accepted story version is saved in PostgreSQL.
+
+## Working together
+
+Open a local clone in Codex, pull the latest `main`, and work on your own branch. Push your branch and open a pull request with what changed and how you tested it. Coordinate changes to the shared K3s deployment so one person applies them at a time.
+
+Keep implementation, interface examples, and test instructions in this repository. Use the [shared ChatGPT project](https://chatgpt.com/g/g-p-6b05d335683881919bb3198470ee68a9/project) for decisions and handovers. Keep cluster credentials, join tokens, and real Secret values outside Git. The PostgreSQL manifest references an existing Kubernetes Secret by name.

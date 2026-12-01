@@ -1,0 +1,24 @@
+.DS_Store
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.kube/
+kubeconfig
+kubeconfig.*
+*.key
+*.pem
+*.p12
+*.pfx
+id_ed25519*
+id_rsa*
+secrets.local/
+
+# Local development output
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+coverage/
+dist/
