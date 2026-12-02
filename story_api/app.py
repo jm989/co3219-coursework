@@ -36,8 +36,8 @@ def create_app(conninfo: str = "") -> FastAPI:
     """Empty conninfo uses libpq PG* environment settings, including private auth."""
     app = FastAPI(title="Story API", version="0.1.0")
 
-    def database():
-        return connect_database(conninfo)
+    def database(*, snapshot=False):
+        return connect_database(conninfo, snapshot=snapshot)
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError):
@@ -145,14 +145,14 @@ def create_app(conninfo: str = "") -> FastAPI:
 
     @app.get("/api/stories/{story_id}/rounds")
     def list_rounds(story_id: UUID):
-        with database() as db:
+        with database(snapshot=True) as db:
             story(db, story_id)
             rows = db.execute(round_query + " ORDER BY r.created_at DESC,r.id DESC LIMIT 8", (story_id,)).fetchall()
             return [round_view(db, row) for row in rows]
 
     @app.get("/api/stories/{story_id}/rounds/{round_id}")
     def get_round(story_id: UUID, round_id: UUID):
-        with database() as db:
+        with database(snapshot=True) as db:
             story(db, story_id)
             row = db.execute(round_query + " AND r.id=%s", (story_id, round_id)).fetchone()
             if row is None:

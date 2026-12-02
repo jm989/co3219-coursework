@@ -115,16 +115,24 @@ def step(db, rid):
 
 
 def run_once(conninfo="", *, round_id=None, limit=32):
-    if round_id is not None:
-        candidates = [round_id]
-    else:
-        with database(conninfo, application_name="co3219-coordinator") as db:
-            candidates = [row["id"] for row in db.execute("""SELECT id FROM storytelling.rounds
-                WHERE status IN ('pending','running') ORDER BY last_checked_at NULLS FIRST,created_at,id LIMIT %s""", (limit,)).fetchall()]
     results = []
-    for rid in candidates:
-        # Model execution never holds these locks. Busy stories are retried later.
+    seen = []
+    for _ in range(1 if round_id is not None else limit):
         with database(conninfo, application_name="co3219-coordinator") as db:
+            if round_id is not None:
+                rid = round_id
+            else:
+                # Acquire the story lock before consuming a batch slot and retain
+                # it through step(). Busy stories do not fill the bounded scan.
+                row = db.execute("""SELECT r.id FROM storytelling.rounds r
+                    JOIN storytelling.stories s ON s.id=r.story_id
+                    WHERE r.status IN ('pending','running') AND NOT(r.id=ANY(%s::uuid[]))
+                    ORDER BY r.last_checked_at NULLS FIRST,r.created_at,r.id LIMIT 1
+                    FOR UPDATE OF s SKIP LOCKED""", (seen,)).fetchone()
+                if row is None:
+                    break
+                rid = row["id"]
+                seen.append(rid)
             result = step(db,rid)
         if result is not None:
             results.append(result)

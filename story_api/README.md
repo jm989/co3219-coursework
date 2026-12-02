@@ -146,8 +146,8 @@ runtime environment as the API. In a second terminal from the repository root:
 
 The process scans batches of at most 32 pending/running rounds every 0.5 seconds.
 Each step commits separately, and persisted last_checked_at rotates waiting
-rounds fairly through bounded batches. A busy story is skipped until a later
-scan. Use --batch-size (1–1000) and --interval (minimum 0.05 seconds) for local
+rounds fairly through bounded batches. A busy story is skipped before consuming a batch slot. Selection retains the
+story lock through the step, and a round is visited at most once per batch. Use --batch-size (1–1000) and --interval (minimum 0.05 seconds) for local
 experiments. --once processes one batch and exits; --round UUID processes one
 specified round once, returning its saved outcome even after completion.
 No public commit endpoint is introduced.
@@ -176,7 +176,9 @@ state is recorded as failed; rejection/stale state leaves current canonical text
 intact. A 15-minute round deadline cancels unfinished tasks and releases leases.
 There is no model work while any database locks are held.
 
-Round GET/list retain their approved fields. Events now contain id,kind,payload,
+Round GET/list retain their approved fields. Each response uses one read-only
+REPEATABLE READ transaction, so metadata/version/events share a database snapshot
+when a coordinator commits concurrently. Write transactions remain READ COMMITTED. Events now contain id,kind,payload,
 created_at, with UTC timestamps and task/proposal/review/submission identifiers.
 Kinds are proposal_requested, proposal_recorded, review_requested, review_recorded
 and round_committed/rejected/stale/failed. Error is null on success or a sanitized

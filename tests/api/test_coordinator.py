@@ -306,3 +306,52 @@ def test_round_deadline_fails_and_releases_work(client,admin,postgres,leased):
         body=build_task_result(task,"writer",lambda prompt:json.dumps({"continuation":PASSAGE,"rationale":"Goal."}))
         response=client.post(f'/v1/tasks/{task["task_id"]}/result',json=body)
         assert response.status_code == 409 and response.json()["error"]["code"] == "lease_expired"
+
+
+def test_locked_oldest_story_does_not_consume_batch(client,admin,postgres):
+    import psycopg
+    old,old_round=start_round(client)
+    free,free_round=start_round(client)
+    with psycopg.connect(**postgres["admin"]) as locker:
+        locker.execute("SELECT id FROM storytelling.stories WHERE id=%s FOR UPDATE",(old["id"],))
+        for _ in range(2):
+            results=tick(postgres,batch_size=1)
+            assert len(results)==1 and results[0]["id"]==free_round
+        assert admin.execute("SELECT count(*) FROM storytelling.tasks WHERE round_id=%s",(free_round,)).fetchone()[0]==1
+        assert admin.execute("SELECT count(*) FROM storytelling.tasks WHERE round_id=%s",(old_round,)).fetchone()[0]==0
+    tick(postgres,batch_size=1)
+    assert admin.execute("SELECT count(*) FROM storytelling.tasks WHERE round_id=%s",(old_round,)).fetchone()[0]==1
+
+
+@pytest.mark.parametrize("route",["detail","list"])
+def test_round_metadata_and_events_share_snapshot(client,admin,postgres,monkeypatch,route):
+    from fastapi.testclient import TestClient
+    import psycopg
+    from story_api.app import create_app
+    story,rid,_,_=approved_round(client,postgres)
+    config=postgres["admin"] | {"user":"story_app","password":postgres["env"]["PGPASSWORD"]}
+    from psycopg.conninfo import make_conninfo
+    api=create_app(make_conninfo(**config))
+    original=psycopg.Connection.execute
+    intercepted=[]
+    def interleaved(connection,query,*args,**kwargs):
+        if isinstance(query,str) and query.startswith("SELECT id,kind,payload,created_at FROM storytelling.round_events") and not intercepted:
+            intercepted.append(True)
+            # The real coordinator commits after the route's round SELECT and
+            # before its audit SELECT. Both reads must still describe one snapshot.
+            assert tick(postgres,rid)[0]["status"]=="committed"
+        return original(connection,query,*args,**kwargs)
+    monkeypatch.setattr(psycopg.Connection,"execute",interleaved)
+    path=f'/api/stories/{story["id"]}/rounds'+(f'/{rid}' if route=="detail" else '')
+    with TestClient(api) as http:
+        response=http.get(path)
+        assert response.status_code==200,response.text
+        view=response.json() if route=="detail" else response.json()[0]
+        assert intercepted
+        assert view["status"]=="running" and view["version"] is None
+        assert "round_committed" not in {e["kind"] for e in view["events"]}
+        assert "review_recorded" not in {e["kind"] for e in view["events"]}
+        latest=http.get(path).json()
+        latest=latest if route=="detail" else latest[0]
+        assert latest["status"]=="completed" and latest["version"]==1
+        assert latest["events"][-1]["kind"]=="round_committed"
