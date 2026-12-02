@@ -10,18 +10,13 @@ from psycopg.types.json import Jsonb
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
-def reject_nul(value: str) -> str:
-    if "\x00" in value:
-        raise ValueError("NUL characters are not supported")
-    return value
+from story_api.errors import ApiError
+from story_api.validation import DatabaseText, ShortText
+from story_api.task_routes import register_task_routes
 
-
-DatabaseText = Annotated[str, AfterValidator(reject_nul)]
-ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1),
-                      AfterValidator(reject_nul)]
 STATUS = {"pending": "queued", "running": "running", "committed": "completed",
           "rejected": "rejected", "stale": "stale", "failed": "failed"}
 
@@ -36,11 +31,6 @@ class StoryInput(BaseModel):
 class RoundInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     prompt: Annotated[ShortText, Field(max_length=1000)]
-
-
-class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str):
-        self.status, self.code, self.message = status, code, message
 
 
 def create_app(conninfo: str = "") -> FastAPI:
@@ -58,7 +48,7 @@ def create_app(conninfo: str = "") -> FastAPI:
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError):
         return JSONResponse(status_code=exc.status,
-                            content={"error": {"code": exc.code, "message": exc.message}})
+                            content={"error": {"code": exc.code, "message": exc.message, **exc.details}})
 
     @app.exception_handler(psycopg.Error)
     async def database_error(request: Request, exc: psycopg.Error):
@@ -84,10 +74,11 @@ def create_app(conninfo: str = "") -> FastAPI:
     @app.get("/ready")
     def ready():
         with database() as db:
-            # Access as the runtime role checks grants and migration 002 columns.
+            # Runtime reads check grants and story/round/lease migration objects.
             db.execute("SELECT id,title,content,facts,version FROM storytelling.stories LIMIT 0")
             db.execute("SELECT request_key,request_payload FROM storytelling.rounds LIMIT 0")
             db.execute("SELECT story_id,version FROM storytelling.story_versions LIMIT 0")
+            db.execute("SELECT id,expires_at FROM storytelling.task_leases LIMIT 0")
         return {"status": "ready"}
 
     def story(db, sid, lock=False):
@@ -167,6 +158,7 @@ def create_app(conninfo: str = "") -> FastAPI:
                 raise ApiError(404, "round_not_found", "Round does not exist for this story.")
             return round_view(row)
 
+    register_task_routes(app, database)
     return app
 
 

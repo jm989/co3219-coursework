@@ -92,6 +92,8 @@ with tempfile.TemporaryDirectory(prefix="co3219-pg-", dir="/tmp") as temp:
                 VALUES ('{rid}','{sid}',0,'Continue');
             INSERT INTO storytelling.tasks(id,round_id,type,base_version,context,instructions)
                 VALUES ('{tid}','{rid}','propose',0,'{{}}','Next');
+            INSERT INTO storytelling.task_leases(id,task_id,worker_id,expires_at)
+                VALUES ('{sub}','{tid}','test-worker',clock_timestamp()+interval '300 seconds');
             UPDATE storytelling.tasks SET status='completed' WHERE id='{tid}';
             INSERT INTO storytelling.submissions
                 (id,task_id,worker_id,lease_id,base_version,request_body,acknowledgement)
@@ -131,6 +133,8 @@ with tempfile.TemporaryDirectory(prefix="co3219-pg-", dir="/tmp") as temp:
             "UPDATE storytelling.submissions SET acknowledgement='{}';",
             "UPDATE storytelling.proposals SET text='tampered';",
             "UPDATE storytelling.reviews SET reason='tampered';",
+            "UPDATE storytelling.task_leases SET expires_at=now();",
+            "DELETE FROM storytelling.task_leases;",
             "SELECT * FROM storytelling.schema_migrations;",
             "SELECT * FROM public.persistence_check;",
             "CREATE ROLE forbidden;",
@@ -162,7 +166,7 @@ with tempfile.TemporaryDirectory(prefix="co3219-pg-", dir="/tmp") as temp:
                        env=connection, text=True, capture_output=True).stdout.strip()
         assert admin_result(query, env) == admin_result(query, restore_env)
         for table in ["stories", "story_versions", "rounds", "tasks", "submissions",
-                      "proposals", "reviews", "schema_migrations", "future_table"]:
+                      "proposals", "reviews", "task_leases", "schema_migrations", "future_table"]:
             query = (f"SELECT COALESCE(jsonb_agg(x ORDER BY x::text),'[]') FROM "
                      f"(SELECT to_jsonb(t) AS x FROM storytelling.{table} t) rows;")
             assert admin_result(query, env) == admin_result(query, restore_env), table

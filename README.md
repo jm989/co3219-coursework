@@ -5,11 +5,11 @@ K3s hosts the storytelling application across `cloud1`, `cloud2`, and `cloud3`. 
 ## Current implementation
 
 - `k8s/postgres.yaml` defines the PostgreSQL StatefulSet and internal Services. The existing deployment on `cloud1` passed a pod replacement persistence test.
-- Application migrations and standalone workers are available. A provisional PostgreSQL-backed [story/round HTTP API](story_api/README.md) is implemented and locally tested; task claims and the durable coordinator remain pending.
+- Application migrations and standalone workers are available. A provisional PostgreSQL-backed [story/round HTTP API](story_api/README.md) is implemented and locally tested; provisional task claims/results are also locally tested. The durable coordinator remains pending.
 
 On `jayden/story-api`, `migrations/001_initial.sql` provides a transactional,
 replay-safe first schema for stories, versions, rounds, leases and agent results.
-It is not yet deployed or integrated with a running API. The worker contract
+Local HTTP tests exercise the schema through the persistent API; shared deployment is pending. The worker contract
 remains proposed until reconciled with Siji's implementation.
 
 ## Local migration tests
@@ -29,8 +29,8 @@ These database tests do not verify the worker protocol. Separate HTTP integratio
 tests in `tests/api` verify story/round concurrency and process restart; see
 [API instructions](story_api/README.md).
 Runtime role permissions and an isolated backup/restore test are implemented
-as described below. Task claiming and coordinator commit transactions are still
-pending. Do not deploy this branch's migration
+as described below. Task claims/results have provisional local HTTP coverage; coordinator commit
+transactions are still pending. Do not deploy this branch's migration
 to the shared database before coordinating the change.
 
 ## Database runtime role and local backup verification
@@ -49,7 +49,7 @@ unexpected privileged/owning existing role, and applies explicit grants:
 | Tables | Runtime privileges |
 | --- | --- |
 | stories, rounds, tasks | SELECT, INSERT, UPDATE |
-| story_versions, submissions, proposals, reviews | SELECT, INSERT |
+| story_versions, submissions, proposals, reviews, task_leases | SELECT, INSERT |
 | schema_migrations and unrelated tables | None |
 
 Runtime has schema USAGE, not CREATE, and no DELETE/TRUNCATE/table ownership.
@@ -66,6 +66,7 @@ An admin/migration connection applies:
 ```bash
 psql -X -v ON_ERROR_STOP=1 -f migrations/001_initial.sql
 psql -X -v ON_ERROR_STOP=1 -f migrations/002_round_requests.sql
+psql -X -v ON_ERROR_STOP=1 -f migrations/003_task_leases.sql
 psql -X -v ON_ERROR_STOP=1 -f scripts/bootstrap_runtime_role.sql
 psql -X -c '\password story_app'
 ```
@@ -121,7 +122,8 @@ local tests. Reserve a named deployment operator/window under issue #15 first.
 
 Draft for joint review: [Worker API v1 proposal](docs/worker-api-proposal.md).
 This contract is proposed, not yet jointly agreed. The story/round portion has
-a provisional local implementation; the task protocol and coordinator are pending.
+a provisional local implementation, including task claims/results. Joint approval
+and the durable coordinator remain pending.
 
 1. Agree on how a worker claims a task and submits a proposal or review. Record an example request and response in the repo with a task ID, task type, story version, story context, and the expected behavior for retries and stale results.
 2. Jayden tests the API and coordinator against fixed worker results. Siji tests the worker against the agreed examples. Both can do this in local environments.
