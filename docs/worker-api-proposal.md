@@ -1,7 +1,9 @@
 # Worker API v1 proposal
 
 Status: **PROPOSAL — Jayden and Siji must agree before treating this as fixed.**
-Prepared 1 December 2026. No endpoints are implemented by this document.
+Prepared 1 December; revised 2 December 2026. Exact joint approval is pending in issue #7.
+Revision: `2026-12-02-story-round-v1`. Story/round implementation is provisional
+on `jayden/story-http-9`; task routes remain pending issues #10–#11.
 
 ## Scope and ownership
 
@@ -17,9 +19,68 @@ Workers call the API; they do not write directly to PostgreSQL.
 Both implementations use these JSON examples for fake-worker/mock-API tests.
 
 Base URL is configured through `STORY_API_URL`, not a hard-coded node/pod IP.
-All bodies use `Content-Type: application/json`. Routes start with `/v1`.
-IDs are opaque strings; versions are non-negative integers; dates are UTC RFC3339.
-The example IDs below are illustrative; clients must not parse their structure.
+All bodies use `Content-Type: application/json`. Worker routes start with `/v1`;
+UI story/round routes use `/api` as specified below. Persisted story, round, task,
+lease, proposal and submission IDs are UUID strings; worker IDs are text. Clients
+treat IDs as opaque and do not derive meaning from UUID structure. Versions are
+non-negative integers; dates are UTC RFC3339. All examples are synthetic.
+
+## Story and round interface for joint review
+
+The exact machine-readable examples are in
+[story-round-examples.json](contracts/story-round-examples.json) and
+[worker-api-examples.json](contracts/worker-api-examples.json). Both carry the
+same proposed revision above. These examples do not establish joint approval.
+
+| Method and route | Request | Response |
+| --- | --- | --- |
+| POST `/api/stories` | `title`, optional `content` (default empty), optional `facts` string array (default empty) | 201 canonical story: `id,title,content,facts,version` with version 0 |
+| GET `/api/stories/{story_id}` | none | 200 same canonical shape at current committed version |
+| POST `/api/stories/{story_id}/rounds` | `Idempotency-Key` header and JSON `prompt` | 202 stable acceptance receipt `{id,status:"queued"}` |
+| GET `/api/stories/{story_id}/rounds` | none | 200 array of newest 8 round views, newest first, or `[]` |
+| GET `/api/stories/{story_id}/rounds/{round_id}` | none | 200 single round view belonging to that story |
+
+Story creation atomically inserts the canonical story and immutable seed history.
+It has no idempotency key in this milestone: clients must not automatically retry
+a lost create response as if it were guaranteed to return the same story.
+Title is trimmed, nonempty and at most 200 characters; content at most 32,000;
+facts at most 100 nonempty trimmed strings of at most 1,000 characters each.
+NUL characters in title, content, facts or round prompt return 422 before
+persistence. Unknown request fields and incorrect JSON types return 422. UI UUID creation and
+seed initialization replace the prototype's hard-coded `demo` ID in issue #14.
+
+Round prompt is trimmed, nonempty and at most 1,000 characters. Key is 1–128
+visible ASCII characters, scoped to one story. Store both key and normalized
+validated request in PostgreSQL. Same story/key/prompt returns the original 202
+receipt even after completion, expiry of worker leases, or story advancement.
+Changing the normalized prompt under that key returns `409 idempotency_conflict`.
+A new key while a round is pending/running returns `409 story_busy`, without
+creating a round or reserving that rejected key. The UI retains its key across
+network retries; a new user action generates a fresh key. Separate stories may
+use the same key. Keys remain stored with round history; no expiry in v1.
+
+Round view fields are exactly `id,story_id,base_version,prompt,status,version,
+created_at,finished_at,events,error`. `version` is the version committed by this
+round, or null; it is not the story's latest unrelated version. Timestamps are UTC;
+`finished_at` is null until terminal processing. Status maps SQL `pending` to
+`queued`, `committed` to `completed`; `running,rejected,stale,failed` are unchanged.
+POST's `queued` is an acceptance receipt; poll GET for live state. The #9 slice
+returns `events:[]` and `error:null`: durable task events/outcome diagnostics come
+with #10–#11. These fields do not imply work has run or succeeded. Rounds remain
+queued until the coordinator is implemented; POST does not call the model.
+
+Missing story/round returns `404 story_not_found` / `round_not_found` respectively.
+Malformed UUIDs, missing keys or invalid bodies return `422 invalid_request`.
+Database failures return `503 database_unavailable`. All use the documented
+`error.code/message` envelope and do not echo submitted values or driver details.
+`GET /health` returns 200 `{status:"ok"}` while the process serves requests;
+`GET /ready` returns 200 `{status:"ready"}` only after runtime-role DB/schema reads,
+otherwise 503. There is no admin or in-memory fallback. Keep the service private.
+
+The existing prototype UI must be adapted to this persistence path under #14;
+its process-local coordinator remains a separate demonstration. The authoritative
+coordinator will be built into this backend under #11, reusing reviewed policy
+where compatible. This API does not start another in-memory coordinator.
 
 ## 1 Claim a task
 
@@ -42,12 +103,12 @@ Response `200 OK` for a proposal task:
 
 ```json
 {
-  "task_id": "task-propose-001",
-  "round_id": "round-001",
+  "task_id": "10000000-0000-0000-0000-000000000003",
+  "round_id": "10000000-0000-0000-0000-000000000002",
   "type": "propose",
-  "lease_id": "lease-001",
+  "lease_id": "10000000-0000-0000-0000-000000000005",
   "lease_expires_at": "2026-12-01T12:05:00Z",
-  "story_id": "story-001",
+  "story_id": "10000000-0000-0000-0000-000000000001",
   "base_version": 0,
   "story_context": {
     "text": "Maya and Leo reach the abandoned station.",
@@ -62,12 +123,12 @@ Response `200 OK` for a review task:
 
 ```json
 {
-  "task_id": "task-review-001",
-  "round_id": "round-001",
+  "task_id": "10000000-0000-0000-0000-000000000004",
+  "round_id": "10000000-0000-0000-0000-000000000002",
   "type": "review",
-  "lease_id": "lease-002",
+  "lease_id": "10000000-0000-0000-0000-000000000006",
   "lease_expires_at": "2026-12-01T12:06:00Z",
-  "story_id": "story-001",
+  "story_id": "10000000-0000-0000-0000-000000000001",
   "base_version": 0,
   "story_context": {
     "text": "Maya and Leo reach the abandoned station.",
@@ -75,7 +136,7 @@ Response `200 OK` for a review task:
   },
   "instructions": "Review the proposed passage for contradictions, coherence and the stated goal.",
   "proposal": {
-    "proposal_id": "proposal-001",
+    "proposal_id": "10000000-0000-0000-0000-000000000007",
     "text": "Maya checks the corridor while Leo searches the dark laboratory for the drive."
   }
 }
@@ -98,13 +159,13 @@ Response `200 OK` for a review task:
 
 `POST /v1/tasks/{task_id}/result`
 
-Proposal request to `/v1/tasks/task-propose-001/result`:
+Proposal request to `/v1/tasks/10000000-0000-0000-0000-000000000003/result`:
 
 ```json
 {
   "worker_id": "plot-cloud3-01",
-  "lease_id": "lease-001",
-  "submission_id": "submission-001",
+  "lease_id": "10000000-0000-0000-0000-000000000005",
+  "submission_id": "10000000-0000-0000-0000-000000000008",
   "base_version": 0,
   "result": {
     "type": "proposal",
@@ -113,17 +174,17 @@ Proposal request to `/v1/tasks/task-propose-001/result`:
 }
 ```
 
-Review request to `/v1/tasks/task-review-001/result`:
+Review request to `/v1/tasks/10000000-0000-0000-0000-000000000004/result`:
 
 ```json
 {
   "worker_id": "continuity-cloud3-02",
-  "lease_id": "lease-002",
-  "submission_id": "submission-002",
+  "lease_id": "10000000-0000-0000-0000-000000000006",
+  "submission_id": "10000000-0000-0000-0000-000000000009",
   "base_version": 0,
   "result": {
     "type": "review",
-    "proposal_id": "proposal-001",
+    "proposal_id": "10000000-0000-0000-0000-000000000007",
     "decision": "approve",
     "reason": "The passage preserves both characters and advances the retrieval goal."
   }
@@ -141,10 +202,10 @@ First successful submission returns `200 OK`:
 
 ```json
 {
-  "task_id": "task-propose-001",
-  "submission_id": "submission-001",
+  "task_id": "10000000-0000-0000-0000-000000000003",
+  "submission_id": "10000000-0000-0000-0000-000000000008",
   "status": "recorded",
-  "proposal_id": "proposal-001"
+  "proposal_id": "10000000-0000-0000-0000-000000000007"
 }
 ```
 
@@ -190,7 +251,7 @@ Example conflict body:
 }
 ```
 
-Other responses: `404 task_not_found`, `422 invalid_request`, `503 unavailable`
+Other responses: `404 task_not_found`, `422 invalid_request`, `503 database_unavailable`
 (for example database outage). All errors use the `error.code/message` envelope;
 `current_version` is included only where relevant. No success is acknowledged
 until the database transaction commits.
@@ -239,7 +300,9 @@ Siji's mock API and fixed model responses:
 
 ## Agreement checklist and boundaries
 
-- [ ] Both agree on the two routes, JSON fields and result acknowledgement.
+- [ ] Both approve exact revision `2026-12-02-story-round-v1` and shared JSON fixtures.
+- [ ] Both agree on story/round routes, state mapping, limits and idempotency scope.
+- [ ] Both agree on the two worker routes, JSON fields and result acknowledgement.
 - [ ] Both agree on 300-second leases, 180-second model timeout and no heartbeat.
 - [ ] Both agree on append-only passage semantics and approve/reject first round.
 - [ ] Both agree on retry/conflict handling and independent tests.
