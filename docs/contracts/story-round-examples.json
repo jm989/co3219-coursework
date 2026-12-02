@@ -1,5 +1,5 @@
 {
-  "status": "PROPOSAL",
+  "status": "APPROVED_BASELINE",
   "revision": "2026-12-02-story-round-v1",
   "examples": {
     "create_story": {
@@ -116,5 +116,9 @@
         "status": "queued"
       }
     }
-  }
+  },
+  "approved_revision_commits": [
+    "96876d3",
+    "b3a43ec"
+  ]
 }

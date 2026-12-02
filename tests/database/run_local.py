@@ -117,6 +117,8 @@ with tempfile.TemporaryDirectory(prefix="co3219-pg-", dir="/tmp") as temp:
             UPDATE storytelling.stories SET content='Accepted passage',version=1 WHERE id='{sid}';
             INSERT INTO storytelling.story_versions(story_id,version,content,facts,round_id)
                 VALUES ('{sid}',1,'Accepted passage','[]','{rid}');
+            INSERT INTO storytelling.round_events(id,round_id,kind,payload)
+                VALUES ('{sub}','{rid}','round_committed','{{}}');
             UPDATE storytelling.rounds SET status='committed' WHERE id='{rid}';
             COMMIT;""")
         assert app(f"SELECT version FROM storytelling.stories WHERE id='{sid}';") == "1"
@@ -135,6 +137,8 @@ with tempfile.TemporaryDirectory(prefix="co3219-pg-", dir="/tmp") as temp:
             "UPDATE storytelling.reviews SET reason='tampered';",
             "UPDATE storytelling.task_leases SET expires_at=now();",
             "DELETE FROM storytelling.task_leases;",
+            "UPDATE storytelling.round_events SET kind='tampered';",
+            "DELETE FROM storytelling.round_events;",
             "SELECT * FROM storytelling.schema_migrations;",
             "SELECT * FROM public.persistence_check;",
             "CREATE ROLE forbidden;",
@@ -166,7 +170,7 @@ with tempfile.TemporaryDirectory(prefix="co3219-pg-", dir="/tmp") as temp:
                        env=connection, text=True, capture_output=True).stdout.strip()
         assert admin_result(query, env) == admin_result(query, restore_env)
         for table in ["stories", "story_versions", "rounds", "tasks", "submissions",
-                      "proposals", "reviews", "task_leases", "schema_migrations", "future_table"]:
+                      "proposals", "reviews", "task_leases", "round_events", "schema_migrations", "future_table"]:
             query = (f"SELECT COALESCE(jsonb_agg(x ORDER BY x::text),'[]') FROM "
                      f"(SELECT to_jsonb(t) AS x FROM storytelling.{table} t) rows;")
             assert admin_result(query, env) == admin_result(query, restore_env), table

@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from psycopg.types.json import Jsonb
 
 from story_api.errors import ApiError
+from story_api.round_state import finish
 from story_api.validation import NonblankText
 
 LEASE_SECONDS = 300
@@ -58,10 +59,8 @@ def clock(db):
 
 def cancel_stale(db, task):
     # Caller holds the story lock; every task mutation in this API locks story first.
-    db.execute("""UPDATE storytelling.rounds SET status='stale',finished_at=clock_timestamp()
-                  WHERE id=%s AND status IN ('pending','running')""", (task["round_id"],))
-    db.execute("""UPDATE storytelling.tasks SET status='cancelled',completed_at=clock_timestamp()
-                  WHERE round_id=%s AND status IN ('pending','leased')""", (task["round_id"],))
+    finish(db, task["round_id"], "stale", "stale_version", "Story advanced; round discarded.",
+           task_id=str(task["id"]))
 
 
 def obsolete(task, story):

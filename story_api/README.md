@@ -1,12 +1,10 @@
 # Persistent story API (issue #9)
 
-Provisional implementation of the proposed revision
-`2026-12-02-story-round-v1` in [the contract](../docs/worker-api-proposal.md).
-Joint agreement is pending #7. Stores canonical stories, seed history, requests
-and round receipts in PostgreSQL. Task claims/results are provisionally implemented
-for #10; task creation, scheduling and story commit remain #11. No model calls
-run inside the API.
-Worker files and the isolated Story Workshop prototype are unchanged.
+Implements the approved `2026-12-02-story-round-v1` baseline, confirmed in
+PRs #25/#27. This #11 branch adds durable coordinator execution and audits for
+peer review. Stores canonical stories, immutable history, requests, leases and
+agent results in PostgreSQL. No model calls run inside the API/coordinator.
+Worker runtime and isolated Story Workshop prototype files are unchanged.
 
 ## Local startup
 
@@ -59,8 +57,7 @@ curl -sS "http://127.0.0.1:8000/api/stories/$story_id/rounds"
 
 Repeating the same round POST returns the same 202 receipt. A changed prompt
 with the same key gets 409; a fresh key during an active round gets 409 story_busy.
-GET returns current state; POST receipts always say queued. A queued round stays
-queued in this slice. Story creation itself has no retry/idempotency guarantee.
+GET returns current state; POST receipts always say queued. A queued round waits for the coordinator process described below. Story creation itself has no retry/idempotency guarantee.
 The new API does not yet serve the prototype's frontend; #14 owns that adapter.
 Private access control and deployment belong to #15; loopback is the local default.
 
@@ -84,23 +81,22 @@ short transaction and a connection with three-second connection/lock and
 five-second statement timeouts. Database errors return sanitized 503 responses.
 Per-story row locking serialises requests across API replicas. Immutable seed
 history and round identity persist across restarts; no canonical state is cached.
-Round events/error diagnostics remain empty/null pending durable coordinator work.
+Round events/error diagnostics are populated by persisted transitions; see below.
 
-## Worker task protocol (provisional #10)
+## Worker task protocol
 
 `POST /v1/tasks/claim` and `POST /v1/tasks/{task_id}/result` implement the existing
-proposed wire shapes. Worker identities are nonblank, NUL-free text; proposal/review
+approved wire shapes. Worker identities are nonblank, NUL-free text; proposal/review
 strings retain whitespace and reject blank/NUL input. Wrong result type or proposal
 reference maps to 422 invalid_request; a forged self-review assignment maps to
-409 lease_mismatch. These implementation details remain subject to joint review.
-The exact contract document under review in PR #25 is unchanged here.
-Tasks are inserted by the future coordinator; there is no
+409 lease_mismatch. The PR #27 corrections were approved at b3a43ec.
+Tasks are inserted by the coordinator; there is no
 public task-creation shortcut. HTTP tests seed tasks as an admin in the temporary
 cluster only. Successful result receipts mean persisted results, not story commit.
 
 Claims hold a transaction-scoped per-worker advisory lock and a story row lock,
 then round/task locks. Results serialize the global submission ID, then use the
-same story->round/task lock order. Future coordinator mutations must also lock
+same story->round/task lock order. Coordinator mutations also lock
 the story before its rounds/tasks. A claim locks at most one story; SKIP LOCKED
 allows other stories to progress during contention. A transient 204 can therefore
 mean no eligible unlocked work at that attempt; keep polling with jitter.
@@ -137,4 +133,63 @@ suite alone. Includes two-process races, expiry/reclaim, restart, rollback,
 self-review/stale rejection and a real worker transport behind a loopback proxy
 that drops the first accepted result acknowledgement. Fixed generation is called
 once; the retry reuses the identical bytes and produces one durable result.
-No live Ollama, worker deployment or coordinator execution is established by it.
+Those task-only tests establish no live Ollama or worker deployment result.
+
+## Durable coordinator and one local synthetic round
+
+After applying migration 004 and rerunning bootstrap, use the same private PG*
+runtime environment as the API. In a second terminal from the repository root:
+
+```bash
+.venv/bin/python -m story_api.coordinator
+```
+
+The process scans batches of at most 32 pending/running rounds every 0.5 seconds.
+Each step commits separately, and persisted last_checked_at rotates waiting
+rounds fairly through bounded batches. A busy story is skipped until a later
+scan. Use --batch-size (1–1000) and --interval (minimum 0.05 seconds) for local
+experiments. --once processes one batch and exits; --round UUID processes one
+specified round once, returning its saved outcome even after completion.
+No public commit endpoint is introduced.
+
+With a separate local test database/queue, run in a third terminal:
+
+```bash
+.venv/bin/python -m story_api.fake_round --api http://127.0.0.1:8000
+```
+
+This uses shared seed/proposal/review JSON fixtures and the existing worker
+transport with fixed generation, without Ollama. It creates a synthetic story,
+submits its request, acts as two independent process identities, waits for the
+coordinator and verifies one accepted passage at version 1 with unchanged facts.
+It prints synthetic story/round IDs and persisted audit events. Run from the
+repository checkout so fixture files and worker modules are available. It writes
+test stories and requires an isolated queue; it is not a live model demonstration.
+
+Each round has one proposal task and one independent review task. A proposal
+uses a saved version snapshot; its approved passage is appended with one blank
+line. Coordinator rechecks saved approval, worker independence and canonical
+version while holding the story lock, then updates canonical state, inserts
+immutable version history and completes the round in one transaction. Terminal
+step replay never appends again. Missing/corrupt snapshot or inconsistent task
+state is recorded as failed; rejection/stale state leaves current canonical text
+intact. A 15-minute round deadline cancels unfinished tasks and releases leases.
+There is no model work while any database locks are held.
+
+Round GET/list retain their approved fields. Events now contain id,kind,payload,
+created_at, with UTC timestamps and task/proposal/review/submission identifiers.
+Kinds are proposal_requested, proposal_recorded, review_requested, review_recorded
+and round_committed/rejected/stale/failed. Error is null on success or a sanitized
+terminal explanation. Runtime can only SELECT/INSERT the event audit table.
+A late task cannot overwrite an existing terminal round outcome.
+
+Validation command remains `python -m pytest -q tests/api -p no:cacheprovider`.
+Coordinator tests launch actual API/coordinator/fake-worker processes, restart
+between stages, race coordinators and terminate a temporary database transaction
+just before commit to verify rollback and recovery. Migration/security/backup
+tests include event audit preservation. They do not use shared K3s resources.
+
+This is the first proposal/review slice. Full three-role scheduling, synthesis
+and bounded refinement remain separate integration work, as do ARM64 packaging,
+private access control, shared deployment and real-model cross-node evaluation.
+There is no database/storage/control-plane high-availability claim.

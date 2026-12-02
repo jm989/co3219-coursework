@@ -1,0 +1,65 @@
+{
+  "recorded_at": "2026-12-02T18:56:24.531652+00:00",
+  "scope": "Local isolated PostgreSQL 17.12, actual API/coordinator/fixture-worker processes; fixed generation, no Ollama or shared K3s",
+  "branch": "jayden/coordinator-11",
+  "test_command": "python -m pytest -q -s tests/api/test_coordinator.py -k continuous_coordinator -p no:cacheprovider",
+  "result": {
+    "story_id": "6b2b75e4-4045-47db-bc21-6cc990dca635",
+    "round_id": "b422d0a0-7c10-470f-8295-c5d8b8ccfec6",
+    "status": "completed",
+    "version": 1,
+    "events": [
+      {
+        "id": "38536818-ef7d-4f59-9998-aa16f04614aa",
+        "kind": "proposal_requested",
+        "payload": {
+          "task_id": "29c42a23-d623-47f1-ad20-8bfa1bc3cda8",
+          "base_version": 0
+        },
+        "created_at": "2026-12-02T18:56:23.713153+00:00"
+      },
+      {
+        "id": "b88d78db-95d9-44b0-8b05-f70dbd99d27f",
+        "kind": "proposal_recorded",
+        "payload": {
+          "task_id": "29c42a23-d623-47f1-ad20-8bfa1bc3cda8",
+          "proposal_id": "14f8ba99-a0e4-412d-b368-f48f0e1ea44c",
+          "submission_id": "a2bf6d1a-6df1-41e2-a5e1-a5532b0f520d"
+        },
+        "created_at": "2026-12-02T18:56:23.842178+00:00"
+      },
+      {
+        "id": "64f8e016-0592-4e9d-aae9-51f0f05d8282",
+        "kind": "review_requested",
+        "payload": {
+          "task_id": "9ed0aef9-3787-4feb-bab0-d887359b603c",
+          "proposal_id": "14f8ba99-a0e4-412d-b368-f48f0e1ea44c"
+        },
+        "created_at": "2026-12-02T18:56:23.842655+00:00"
+      },
+      {
+        "id": "28ed279a-40d8-46b3-ba11-972e6ffc6e08",
+        "kind": "review_recorded",
+        "payload": {
+          "task_id": "9ed0aef9-3787-4feb-bab0-d887359b603c",
+          "decision": "approve",
+          "review_id": "e581a834-df48-431f-af45-64abdd81add8",
+          "proposal_id": "14f8ba99-a0e4-412d-b368-f48f0e1ea44c",
+          "submission_id": "e8009e86-6988-4781-9043-225c2955f723"
+        },
+        "created_at": "2026-12-02T18:56:23.972698+00:00"
+      },
+      {
+        "id": "35316854-20f9-48c9-a706-7e5a5e163e9f",
+        "kind": "round_committed",
+        "payload": {
+          "code": null,
+          "version": 1,
+          "review_id": "e581a834-df48-431f-af45-64abdd81add8",
+          "proposal_id": "14f8ba99-a0e4-412d-b368-f48f0e1ea44c"
+        },
+        "created_at": "2026-12-02T18:56:23.973579+00:00"
+      }
+    ]
+  }
+}
