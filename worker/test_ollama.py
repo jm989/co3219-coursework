@@ -55,6 +55,24 @@ class OllamaTests(unittest.TestCase):
         open_url.assert_called_once()
 
     @patch("worker.ollama.urlopen")
+    def test_output_limit_does_not_submit_even_when_json_parses(self, open_url):
+        response = open_url.return_value.__enter__.return_value
+        response.read.return_value = json.dumps({
+            "done": True,
+            "done_reason": "length",
+            "response": self.proposal_json,
+        }).encode()
+        api = Mock(spec=TaskApi)
+        api.worker_id = "continuity-1"
+        api.claim.return_value = task_fixture("propose", "lease-1")
+
+        with self.assertRaisesRegex(OllamaError, "output token limit"):
+            process_next_task(api, self.ollama.generate)
+
+        api.submit.assert_not_called()
+        open_url.assert_called_once()
+
+    @patch("worker.ollama.urlopen")
     def test_invalid_ollama_responses_are_rejected(self, open_url):
         response = open_url.return_value.__enter__.return_value
         for body in (b"{", b'{"done": false}', b'{"done": true, "response": ""}'):

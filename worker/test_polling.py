@@ -43,6 +43,10 @@ class WorkerPollingTests(unittest.TestCase):
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 requests.append((self.path, body))
                 status, reply = replies.popleft() if replies else (500, None)
+                if status is None:
+                    # The fixture received the request but lost its acknowledgement.
+                    self.close_connection = True
+                    return
                 if status == 200 and self.path.endswith("/result"):
                     reply = {**reply, "submission_id": json.loads(body)["submission_id"]}
                 self.send_response(status)
@@ -122,6 +126,24 @@ class WorkerPollingTests(unittest.TestCase):
                 "base_version": task["base_version"],
                 "result": result,
             })
+        retry_sleep.assert_called_once_with(0.25)
+        self.assertFalse(self.replies)
+
+    @patch("worker.task_api.sleep")
+    def test_lost_result_acknowledgement_replays_exact_request(self, retry_sleep):
+        self.replies.extend([
+            (200, task_fixture("propose", "lease-1")),
+            (None, None),
+            (200, {"task_id": "task-propose", "status": "recorded", "proposal_id": "proposal-1"}),
+        ])
+
+        self.assertTrue(process_next_task(self.api, self.generate))
+        self.generate.assert_called_once()
+        self.assertEqual([path for path, _ in self.requests],
+                         [CLAIM_PATH, PROPOSAL_PATH, PROPOSAL_PATH])
+        _, first, replay = self.requests
+        self.assertTrue(json.loads(first[1])["submission_id"])
+        self.assertEqual(first[1], replay[1])
         retry_sleep.assert_called_once_with(0.25)
         self.assertFalse(self.replies)
 
