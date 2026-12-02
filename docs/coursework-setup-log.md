@@ -275,3 +275,17 @@ Workflow change: designated the repository log as authoritative and reconciled f
 Scope: documentation workflow only; no application code, database, Kubernetes configuration or running services changed. Exporting and uploading remain separate operations. Siji's clone obtains the workflow after fetching and merging the relevant main commit. This entry records configuration work, not new infrastructure test results.
 
 Validation: five exporter tests passed for merged-main export/provenance, repeat export, legacy-file protection with explicit replacement, local-edit protection and refusal to overwrite repository files. Whitespace checks passed. No new infrastructure experiments were run.
+
+## 2026-12-02 12:50 UTC - Siji - Standalone worker live Ollama checks
+
+- Environment: Siji’s ARM64 Mac, checkout fast-forwarded to `d7096b8` on `siji/agent-worker`. Main already includes the standalone worker from PR #3 and the prototype from PR #1. All 20 worker tests and five setup-log exporter tests passed. An export to a temporary file matched the fetched `origin/main` log and carried its commit ID.
+- Verified result: Ollama’s model-list endpoint responded over Tailscale. With `OLLAMA_MODEL=qwen3.8:27b`, `python3 -B -m worker --check-ollama` produced a validated continuation and rationale. A second request using `worker.task_result.build_task_result` rejected a fixture that introduced a second archive key. The worker returned `decision: reject` with the original proposal ID and rationale in 3.0 seconds.
+- Limitations: Both requests originated on the Mac and exercised the standalone worker. The review used a fixture task and did not submit to a running Story API. Cloud3 answered SSH over Tailscale, but batch authentication was rejected. Current cloud3 runtime, K3s deployment and PostgreSQL-backed round remain unverified.
+- Contract status: Siji previously reported agreement with Jayden on API and task formats. The version in `docs/worker-api-proposal.md` still carries a proposal label. Joint confirmation of the exact revision remains pending.
+
+## 2026-12-02 12:52 UTC - Siji - ARM64 continuity worker image built and exercised
+
+- Change: added `worker/Dockerfile` and build/run instructions in `worker/README.md`. The image uses Python 3.14 slim, copies the worker runtime modules and runs under UID/GID 10001.
+- Environment and evidence: isolated ARM64 Ubuntu VM on Siji’s Mac, using Lima with rootless containerd, nerdctl 2.4.2 and BuildKit. `nerdctl build --platform linux/arm64 -t co3219-continuity-worker:local worker` succeeded (image manifest `sha256:05eea19f2408c5db8d88b30bb22708cb1bfecdc731fabf8baec2d122a3268267`). Image inspection reported `linux/arm64 user=10001:10001` and the image entry point displayed worker help.
+- Verified result: the packaged worker ran as UID 10001 in Linux and completed a task claim, proposal generation and result POST against local HTTP fixtures. The mock acknowledged the result and the worker logged `Recorded result for task arm64-smoke-task`. The smoke test ran with container networking disabled and used loopback inside the container.
+- Limitations: this build covers the standalone continuity worker. Image distribution, cloud3 and pod-network validation, and running against Jayden’s live Story API and PostgreSQL remain pending.
