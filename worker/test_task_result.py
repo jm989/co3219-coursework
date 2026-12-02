@@ -61,3 +61,26 @@ class TaskResultTests(unittest.TestCase):
                     "decision": decision,
                     "reason": "Example continuity feedback.",
                 })
+
+    def test_three_roles_produce_distinct_validated_worker_results(self):
+        cases = (
+            ("plot", "pace, and stakes", "Mina unlocked the archive as footsteps approached."),
+            ("character", "distinct voices and dialogue", "‘After you,’ Mina said, tightening her grip on the key."),
+            ("continuity", "preserve established facts", "Mina slid the only key into the archive lock."),
+        )
+        for role, instruction, continuation in cases:
+            with self.subTest(role=role):
+                generate = Mock(return_value=json.dumps({
+                    "continuation": continuation, "rationale": f"Address {role}.",
+                }))
+                result = build_task_result(claim("propose"), f"{role}-worker", generate, role=role)
+                self.assertEqual(result["worker_id"], f"{role}-worker")
+                self.assertEqual(result["result"], {"type": "proposal", "text": continuation})
+                generate.assert_called_once()
+                self.assertIn(instruction, generate.call_args.args[0])
+
+    def test_unapproved_task_type_is_rejected_before_generation(self):
+        generate = Mock()
+        with self.assertRaisesRegex(ValueError, "Unsupported task type: revise"):
+            build_task_result(claim("revise"), "plot-worker", generate, role="plot")
+        generate.assert_not_called()

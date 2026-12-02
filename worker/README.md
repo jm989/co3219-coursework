@@ -14,11 +14,31 @@ The demo prints JSON with a proposal that has Ivo unlock the archive and an
 detail. The tests also cover task claims, result submission and retries, the
 worker polling loop, and the Ollama client.
 
-The handlers in [continuity.py](continuity.py) take the current story text and
-a function that returns a model reply for a prompt. The review handler also
-takes the proposed continuation. A malformed reply raises `ValueError`.
-The proposal fields and the `accept` and `revise` verdicts are provisional
-handler values.
+## Storytelling handlers
+
+[continuity.py](continuity.py) adapts the plot, character/dialogue and
+continuity guidance from the [Story Workshop prototype](../prototypes/story-workshop/storytelling/inference.py).
+The handlers take story context and a model callable. A malformed reply raises
+`ValueError`.
+
+| Handler | Input and result |
+| --- | --- |
+| `propose` | Uses a role and story context to produce a continuation and rationale. |
+| `review` | Uses a reviewer role, story context and a candidate to return `accept` or `revise` with a rationale. |
+| `refine` | Given a peer review, returns `accepted`, `needs_review` with one revised candidate, or `failed` with no candidate when the revision budget is spent. |
+
+The polling worker still claims `propose` and `review` and defaults to continuity.
+Its result builder accepts a role as a Python argument for local tests and
+integration. API task fields and scheduling for additional roles and phases
+remain under joint review in [issue #7](https://github.com/jm989/co3219-coursework/issues/7).
+
+For the coordinator follow-up, assign each candidate to an independent worker
+for review. Start with one revision per candidate, carry `revisions_used`
+forward, and assign a fresh independent review whenever refinement returns
+`needs_review`. Pass only `accepted` passages to the commit step. If every
+candidate reaches `failed`, record a failed round and retain the base version.
+The Python handler computes one step from the supplied review. The coordinator
+owns role assignment, durable counters and story commits.
 
 ## Run with Ollama
 
