@@ -38,13 +38,14 @@ with tempfile.TemporaryDirectory(prefix="co3219-pg-", dir="/tmp") as temp:
         sql("-c", "CREATE TABLE public.persistence_check (note text); "
             "INSERT INTO public.persistence_check VALUES ('preexisting');",
             stdout=subprocess.DEVNULL)
-        migration = ROOT / "migrations/001_initial.sql"
-        sql("-f", str(migration), stdout=subprocess.DEVNULL)
-        sql("-f", str(migration), stdout=subprocess.DEVNULL)
+        migrations = sorted((ROOT / "migrations").glob("[0-9]*.sql"))
+        for _ in range(2):
+            for migration in migrations:
+                sql("-f", str(migration), stdout=subprocess.DEVNULL)
         sql("-f", str(ROOT / "tests/database/schema.sql"), stdout=subprocess.DEVNULL)
         result = sql("-At", "-c", "SELECT count(*) FROM storytelling.schema_migrations;",
                      capture_output=True, text=True)
-        assert result.stdout.strip() == "1", "Migration replay created extra records"
+        assert result.stdout.strip() == str(len(migrations)), "Migration replay created extra records"
         result = sql("-At", "-c", "SELECT count(*) FROM storytelling.stories;",
                      capture_output=True, text=True)
         assert result.stdout.strip() == "0", "Test transaction failed to roll back"

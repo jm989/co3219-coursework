@@ -5,7 +5,7 @@ K3s hosts the storytelling application across `cloud1`, `cloud2`, and `cloud3`. 
 ## Current implementation
 
 - `k8s/postgres.yaml` defines the PostgreSQL StatefulSet and internal Services. The existing deployment on `cloud1` passed a pod replacement persistence test.
-- Application migrations, the story API, the coordinator, and the workers are the next milestone.
+- Application migrations and standalone workers are available. A provisional PostgreSQL-backed [story/round HTTP API](story_api/README.md) is implemented and locally tested; task claims and the durable coordinator remain pending.
 
 On `jayden/story-api`, `migrations/001_initial.sql` provides a transactional,
 replay-safe first schema for stories, versions, rounds, leases and agent results.
@@ -25,7 +25,9 @@ socket and no TCP listener, applies the migration twice, checks key constraints
 and version-checked updates, then stops it and removes the temporary data.
 It does not connect to Kubernetes or change the shared database. Set
 `POSTGRES_BIN` to your PostgreSQL binary directory on other systems.
-These tests do not yet verify concurrent API operations or the worker protocol.
+These database tests do not verify the worker protocol. Separate HTTP integration
+tests in `tests/api` verify story/round concurrency and process restart; see
+[API instructions](story_api/README.md).
 Runtime role permissions and an isolated backup/restore test are implemented
 as described below. Task claiming and coordinator commit transactions are still
 pending. Do not deploy this branch's migration
@@ -63,6 +65,7 @@ An admin/migration connection applies:
 
 ```bash
 psql -X -v ON_ERROR_STOP=1 -f migrations/001_initial.sql
+psql -X -v ON_ERROR_STOP=1 -f migrations/002_round_requests.sql
 psql -X -v ON_ERROR_STOP=1 -f scripts/bootstrap_runtime_role.sql
 psql -X -c '\password story_app'
 ```
@@ -117,7 +120,8 @@ local tests. Reserve a named deployment operator/window under issue #15 first.
 ## First integration milestone
 
 Draft for joint review: [Worker API v1 proposal](docs/worker-api-proposal.md).
-This contract is proposed, not yet agreed or implemented.
+This contract is proposed, not yet jointly agreed. The story/round portion has
+a provisional local implementation; the task protocol and coordinator are pending.
 
 1. Agree on how a worker claims a task and submits a proposal or review. Record an example request and response in the repo with a task ID, task type, story version, story context, and the expected behavior for retries and stale results.
 2. Jayden tests the API and coordinator against fixed worker results. Siji tests the worker against the agreed examples. Both can do this in local environments.
