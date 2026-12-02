@@ -46,6 +46,8 @@ class Ollama:
 
         if not isinstance(body, dict) or body.get("done") is not True:
             raise OllamaError("Ollama did not return a completed generation")
+        if body.get("done_reason") == "length":
+            raise OllamaError("Ollama generation reached the output token limit")
         text = body.get("response")
         if not isinstance(text, str) or not text.strip():
             raise OllamaError("Ollama returned no generated text")
