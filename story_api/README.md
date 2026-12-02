@@ -1,8 +1,8 @@
 # Persistent story API (issue #9)
 
 Implements the approved `2026-12-02-story-round-v1` baseline, confirmed in
-PRs #25/#27. This #11 branch adds durable coordinator execution and audits for
-peer review. Stores canonical stories, immutable history, requests, leases and
+PRs #25/#27. Coordinator execution/audits were independently reviewed and merged in PR #28;
+backend deployment preparation was reviewed and merged in PR #29. Stores canonical stories, immutable history, requests, leases and
 agent results in PostgreSQL. No model calls run inside the API/coordinator.
 Worker runtime and isolated Story Workshop prototype files are unchanged.
 

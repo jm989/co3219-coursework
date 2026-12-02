@@ -8,8 +8,8 @@ handling at `b3a43ec` in [PR #27](https://github.com/jm989/co3219-coursework/pul
 merged as `86bfc60`. This records the existing agreement; it does not approve
 new coordinator code or establish shared deployment.
 
-Coordinator audit/outcome population below is the #11 implementation for peer
-review. Original story/round/claim/result fields and fixture IDs are retained.
+Coordinator audit/outcome population below was independently reviewed and merged
+through PR #28 at corrected implementation d25399e. Original story/round/claim/result fields and fixture IDs are retained.
 
 ## Scope and ownership
 
@@ -75,7 +75,7 @@ coordinator processes a round, events is empty and error is null. The #11
 implementation populates events with `{id,kind,payload,created_at}`; IDs are UUIDs
 and timestamps UTC. Payloads include task/proposal/review/submission IDs at the
 relevant transition. Error is a sanitized terminal explanation or null on success.
-Coordinator event/outcome population is pending #11 review. POST never calls the model.
+Coordinator event/outcome population is implemented and independently reviewed in PR #28. POST never calls the model.
 
 Missing story/round returns `404 story_not_found` / `round_not_found` respectively.
 Malformed UUIDs, missing keys or invalid bodies return `422 invalid_request`.
