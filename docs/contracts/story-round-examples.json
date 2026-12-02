@@ -7,18 +7,20 @@
       "path": "/api/stories",
       "request": {
         "title": "Station",
-        "content": "Two students enter.",
+        "content": "Maya and Leo reach the abandoned station.",
         "facts": [
-          "There is one archive key."
+          "Both characters are students.",
+          "They need to recover a research drive."
         ]
       },
       "status": 201,
       "response": {
         "id": "10000000-0000-0000-0000-000000000001",
         "title": "Station",
-        "content": "Two students enter.",
+        "content": "Maya and Leo reach the abandoned station.",
         "facts": [
-          "There is one archive key."
+          "Both characters are students.",
+          "They need to recover a research drive."
         ],
         "version": 0
       }
@@ -30,9 +32,10 @@
       "response": {
         "id": "10000000-0000-0000-0000-000000000001",
         "title": "Station",
-        "content": "Two students enter.",
+        "content": "Maya and Leo reach the abandoned station.",
         "facts": [
-          "There is one archive key."
+          "Both characters are students.",
+          "They need to recover a research drive."
         ],
         "version": 0
       }

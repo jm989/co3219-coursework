@@ -1,5 +1,6 @@
 """Short database transactions; no in-memory canonical state or demo fallback."""
 from contextlib import contextmanager
+from datetime import timezone
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -9,10 +10,18 @@ from psycopg.types.json import Jsonb
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 from starlette.exceptions import HTTPException
 
-ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+def reject_nul(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("NUL characters are not supported")
+    return value
+
+
+DatabaseText = Annotated[str, AfterValidator(reject_nul)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1),
+                      AfterValidator(reject_nul)]
 STATUS = {"pending": "queued", "running": "running", "committed": "completed",
           "rejected": "rejected", "stale": "stale", "failed": "failed"}
 
@@ -20,7 +29,7 @@ STATUS = {"pending": "queued", "running": "running", "committed": "completed",
 class StoryInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     title: Annotated[ShortText, Field(max_length=200)]
-    content: str = Field(default="", max_length=32000)
+    content: DatabaseText = Field(default="", max_length=32000)
     facts: list[Annotated[ShortText, Field(max_length=1000)]] = Field(default_factory=list, max_length=100)
 
 
@@ -135,7 +144,8 @@ def create_app(conninfo: str = "") -> FastAPI:
     def round_view(row):
         return {"id": row["id"], "story_id": row["story_id"], "base_version": row["base_version"],
                 "prompt": row["request"], "status": STATUS[row["status"]], "version": row["version"],
-                "created_at": row["created_at"], "finished_at": row["finished_at"],
+                "created_at": row["created_at"].astimezone(timezone.utc),
+                "finished_at": row["finished_at"].astimezone(timezone.utc) if row["finished_at"] else None,
                 "events": [], "error": None}
 
     round_query = """SELECT r.*, v.version FROM storytelling.rounds r

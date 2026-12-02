@@ -45,7 +45,8 @@ It has no idempotency key in this milestone: clients must not automatically retr
 a lost create response as if it were guaranteed to return the same story.
 Title is trimmed, nonempty and at most 200 characters; content at most 32,000;
 facts at most 100 nonempty trimmed strings of at most 1,000 characters each.
-Unknown request fields and incorrect JSON types return 422. UI UUID creation and
+NUL characters in title, content, facts or round prompt return 422 before
+persistence. Unknown request fields and incorrect JSON types return 422. UI UUID creation and
 seed initialization replace the prototype's hard-coded `demo` ID in issue #14.
 
 Round prompt is trimmed, nonempty and at most 1,000 characters. Key is 1–128

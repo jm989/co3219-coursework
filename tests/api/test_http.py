@@ -194,3 +194,60 @@ def test_published_worker_fixtures_work_with_existing_builder():
         from uuid import UUID
         UUID(actual.pop("submission_id"))
         assert actual == {k: v for k, v in fixtures[name].items() if k != "submission_id"}
+
+
+@pytest.mark.parametrize("field", ["title", "content", "facts", "prompt"])
+def test_nul_input_returns_validation_error_without_persistence(client, admin, field):
+    sid = create(client)["id"]
+    before = tuple(admin.execute(f"SELECT count(*) FROM storytelling.{table}").fetchone()[0]
+                   for table in ["stories", "story_versions", "rounds"])
+    if field == "prompt":
+        # Use an existing story so a valid request would reach PostgreSQL.
+        response = submit(client, str(sid), key=str(uuid4()), prompt="Find\x00the drive.")
+    else:
+        body = {"title": "Station", "content": "Two students enter.", "facts": ["One key."]}
+        body[field] = ["One\x00key."] if field == "facts" else "invalid\x00text"
+        response = client.post("/api/stories", json=body)
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "invalid_request"
+    assert client.get("/ready").status_code == 200
+    after = tuple(admin.execute(f"SELECT count(*) FROM storytelling.{table}").fetchone()[0]
+                  for table in ["stories", "story_versions", "rounds"])
+    assert after == before
+
+
+def test_round_timestamps_are_utc_with_non_utc_database_session(servers, admin, postgres):
+    from datetime import datetime, timedelta
+    import psycopg
+    admin.execute("ALTER ROLE story_app SET timezone TO 'Asia/Kolkata'")
+    try:
+        config = postgres["admin"] | {"user": "story_app", "password": postgres["env"]["PGPASSWORD"]}
+        with psycopg.connect(**config) as db:
+            assert db.execute("SHOW timezone").fetchone()[0] == "Asia/Kolkata"
+        with servers() as client:
+            sid = create(client)["id"]
+            rid = submit(client, sid).json()["id"]
+            admin.execute("UPDATE storytelling.rounds SET status='rejected',finished_at=now() WHERE id=%s", (rid,))
+            single = client.get(f"/api/stories/{sid}/rounds/{rid}").json()
+            listed = client.get(f"/api/stories/{sid}/rounds").json()[0]
+            for record in [single, listed]:
+                for field in ["created_at", "finished_at"]:
+                    assert datetime.fromisoformat(record[field].replace("Z", "+00:00")).utcoffset() == timedelta(0)
+    finally:
+        admin.execute("ALTER ROLE story_app RESET timezone")
+
+
+def test_shared_story_and_worker_fixtures_describe_same_seed():
+    import json
+    from pathlib import Path
+    fixtures = Path(__file__).resolve().parents[2] / "docs/contracts"
+    stories = json.loads((fixtures / "story-round-examples.json").read_text())["examples"]
+    workers = json.loads((fixtures / "worker-api-examples.json").read_text())["examples"]
+    seed = stories["create_story"]["response"]
+    assert stories["get_story"]["response"] == seed
+    for kind in ["proposal_claim", "review_claim"]:
+        claim = workers[kind]
+        assert claim["story_id"] == seed["id"]
+        assert claim["base_version"] == seed["version"]
+        assert claim["story_context"] == {"text": seed["content"], "facts": seed["facts"]}
+        assert claim["round_id"] == stories["create_round"]["response"]["id"]
