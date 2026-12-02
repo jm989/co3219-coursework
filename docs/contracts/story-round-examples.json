@@ -1,0 +1,117 @@
+{
+  "status": "PROPOSAL",
+  "revision": "2026-12-02-story-round-v1",
+  "examples": {
+    "create_story": {
+      "method": "POST",
+      "path": "/api/stories",
+      "request": {
+        "title": "Station",
+        "content": "Two students enter.",
+        "facts": [
+          "There is one archive key."
+        ]
+      },
+      "status": 201,
+      "response": {
+        "id": "10000000-0000-0000-0000-000000000001",
+        "title": "Station",
+        "content": "Two students enter.",
+        "facts": [
+          "There is one archive key."
+        ],
+        "version": 0
+      }
+    },
+    "get_story": {
+      "method": "GET",
+      "path": "/api/stories/10000000-0000-0000-0000-000000000001",
+      "status": 200,
+      "response": {
+        "id": "10000000-0000-0000-0000-000000000001",
+        "title": "Station",
+        "content": "Two students enter.",
+        "facts": [
+          "There is one archive key."
+        ],
+        "version": 0
+      }
+    },
+    "create_round": {
+      "method": "POST",
+      "path": "/api/stories/10000000-0000-0000-0000-000000000001/rounds",
+      "headers": {
+        "Idempotency-Key": "archive-round-1"
+      },
+      "request": {
+        "prompt": "Find the archive."
+      },
+      "status": 202,
+      "response": {
+        "id": "10000000-0000-0000-0000-000000000002",
+        "status": "queued"
+      }
+    },
+    "get_round": {
+      "method": "GET",
+      "path": "/api/stories/10000000-0000-0000-0000-000000000001/rounds/10000000-0000-0000-0000-000000000002",
+      "status": 200,
+      "response": {
+        "id": "10000000-0000-0000-0000-000000000002",
+        "story_id": "10000000-0000-0000-0000-000000000001",
+        "base_version": 0,
+        "prompt": "Find the archive.",
+        "status": "queued",
+        "version": null,
+        "created_at": "2026-12-02T14:00:00Z",
+        "finished_at": null,
+        "events": [],
+        "error": null
+      }
+    },
+    "list_rounds": {
+      "method": "GET",
+      "path": "/api/stories/10000000-0000-0000-0000-000000000001/rounds",
+      "status": 200,
+      "response": [
+        {
+          "id": "10000000-0000-0000-0000-000000000002",
+          "story_id": "10000000-0000-0000-0000-000000000001",
+          "base_version": 0,
+          "prompt": "Find the archive.",
+          "status": "queued",
+          "version": null,
+          "created_at": "2026-12-02T14:00:00Z",
+          "finished_at": null,
+          "events": [],
+          "error": null
+        }
+      ]
+    },
+    "busy": {
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "story_busy",
+          "message": "Story already has an active round."
+        }
+      }
+    },
+    "changed_request": {
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "idempotency_conflict",
+          "message": "Key was used with a different request."
+        }
+      }
+    },
+    "same_request_replay": {
+      "status": 202,
+      "response": {
+        "id": "10000000-0000-0000-0000-000000000002",
+        "status": "queued"
+      }
+    }
+  }
+}

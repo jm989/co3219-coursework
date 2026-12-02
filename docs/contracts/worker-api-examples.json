@@ -1,0 +1,109 @@
+{
+  "status": "PROPOSAL",
+  "revision": "2026-12-02-story-round-v1",
+  "examples": {
+    "claim_request": {
+      "worker_id": "plot-cloud3-01",
+      "capabilities": [
+        "propose"
+      ]
+    },
+    "proposal_claim": {
+      "task_id": "10000000-0000-0000-0000-000000000003",
+      "round_id": "10000000-0000-0000-0000-000000000002",
+      "type": "propose",
+      "lease_id": "10000000-0000-0000-0000-000000000005",
+      "lease_expires_at": "2026-12-01T12:05:00Z",
+      "story_id": "10000000-0000-0000-0000-000000000001",
+      "base_version": 0,
+      "story_context": {
+        "text": "Maya and Leo reach the abandoned station.",
+        "facts": [
+          "Both characters are students.",
+          "They need to recover a research drive."
+        ]
+      },
+      "instructions": "Propose the next passage, approximately 80 words. Preserve the facts.",
+      "proposal": null
+    },
+    "review_claim": {
+      "task_id": "10000000-0000-0000-0000-000000000004",
+      "round_id": "10000000-0000-0000-0000-000000000002",
+      "type": "review",
+      "lease_id": "10000000-0000-0000-0000-000000000006",
+      "lease_expires_at": "2026-12-01T12:06:00Z",
+      "story_id": "10000000-0000-0000-0000-000000000001",
+      "base_version": 0,
+      "story_context": {
+        "text": "Maya and Leo reach the abandoned station.",
+        "facts": [
+          "Both characters are students.",
+          "They need to recover a research drive."
+        ]
+      },
+      "instructions": "Review the proposed passage for contradictions, coherence and the stated goal.",
+      "proposal": {
+        "proposal_id": "10000000-0000-0000-0000-000000000007",
+        "text": "Maya checks the corridor while Leo searches the dark laboratory for the drive."
+      }
+    },
+    "proposal_result": {
+      "worker_id": "plot-cloud3-01",
+      "lease_id": "10000000-0000-0000-0000-000000000005",
+      "submission_id": "10000000-0000-0000-0000-000000000008",
+      "base_version": 0,
+      "result": {
+        "type": "proposal",
+        "text": "Maya checks the corridor while Leo searches the dark laboratory for the drive."
+      }
+    },
+    "review_result": {
+      "worker_id": "continuity-cloud3-02",
+      "lease_id": "10000000-0000-0000-0000-000000000006",
+      "submission_id": "10000000-0000-0000-0000-000000000009",
+      "base_version": 0,
+      "result": {
+        "type": "review",
+        "proposal_id": "10000000-0000-0000-0000-000000000007",
+        "decision": "approve",
+        "reason": "The passage preserves both characters and advances the retrieval goal."
+      }
+    },
+    "proposal_receipt": {
+      "task_id": "10000000-0000-0000-0000-000000000003",
+      "submission_id": "10000000-0000-0000-0000-000000000008",
+      "status": "recorded",
+      "proposal_id": "10000000-0000-0000-0000-000000000007"
+    },
+    "stale_conflict": {
+      "error": {
+        "code": "stale_version",
+        "message": "Story advanced; discard this task result.",
+        "current_version": 1
+      }
+    },
+    "empty_claim": {
+      "status": 204,
+      "body": null
+    },
+    "lease_expired": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "lease_expired",
+          "message": "Lease expired; discard this task result."
+        }
+      }
+    },
+    "duplicate_result": {
+      "status": 200,
+      "body": {
+        "task_id": "10000000-0000-0000-0000-000000000003",
+        "submission_id": "10000000-0000-0000-0000-000000000008",
+        "status": "recorded",
+        "proposal_id": "10000000-0000-0000-0000-000000000007"
+      },
+      "note": "Replay of identical proposal_result returns original receipt, even after commit."
+    }
+  }
+}
