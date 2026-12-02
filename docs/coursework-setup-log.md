@@ -1,6 +1,6 @@
 # CO3219 architecture and setup log
 
-Infrastructure evidence through 30 November 2026. Read dated entries in order. Earlier setup commands and pending items describe the state at the time of each entry.
+Authoritative shared log: `docs/coursework-setup-log.md` in the coursework Git repository. Merged `origin/main` is the shared baseline; branch additions are pending until merged. External copies and ChatGPT Sources are dated snapshots. Read dated entries in order. Earlier setup commands and pending items describe their historical state.
 
 Working technical record for Jayden and Siji. Update confirmed results and retain dated issues as setup progresses. Individual assessment reports must be written independently; acknowledge AI assistance in design and development as required by the brief.
 
@@ -249,3 +249,29 @@ These images establish resource creation, not a Ready database, Bound PVC, succe
 1 December: reviewed shared chat Branch · Project Status Summary. It reports Siji's local prototype, scripted collaboration/concurrency tests and a separate continuity-worker workspace; source not available in this clone. GitHub checks (remote heads and all PRs) found only main and no PRs. Retain these as reported local results, not verified deployed integration. Local worker contract remains proposed; agreement reported in shared chat needs reconciliation with exact examples/code.
 
 On jayden/story-api, added migrations/001_initial.sql for stories, versions, rounds, task leases, submissions, proposals and reviews. Added local disposable PostgreSQL test runner and SQL checks; updated README. Installed PostgreSQL 17.12 locally via Homebrew for isolated testing, without enabling its background service. Tests passed: migration apply/replay, one active round constraint, required lease fields, conditional stale-version update rejection, and rollback of test data. This is not evidence of API implementation, concurrent request safety, application-role permissions or a completed round. Shared K3s database unchanged. Worker API contract, earlier README edits and current work remain uncommitted/unpushed. Next: reconcile worker compatibility and implement persistent API/coordination transactions with fake-worker integration tests; reuse compatible Siji code when available.
+
+## Backend foundation pushed for review
+
+1 December: at Jayden's explicit request committed and pushed branch jayden/story-api to origin, commit 185a2ed (Add initial story schema and proposed worker contract). Includes worker API proposal, initial migration, local database tests, README and repository log updates. Re-ran local PostgreSQL tests, JSON validation and whitespace checks successfully. Remote push succeeded; main and shared K3s database were not changed. No pull request created in this step.
+
+## Backend foundation merged into main
+
+2 December: at Jayden's request created and merged PR #2 (https://github.com/jm989/co3219-coursework/pull/2), merge commit 843625bf8a82b73db2b9c8294f8de5d749f478b1. Re-ran isolated migration tests and whitespace checks successfully before merging; GitHub reported clean/mergeable with no required checks listed. Local main and jayden/story-api advanced to merged main. Worker contract remains proposed, no API/coordinator implemented or K3s database migrations applied by this merge. Remote now also contains Siji's agent-worker and story-workshop-prototype branches; neither was merged or modified in this operation.
+
+## Remote branch merge review
+
+2 December: GitHub and git fetch confirmed four branches total: main and jayden/story-api both 843625b (already merged), siji/agent-worker 2743ff5 and siji/story-workshop-prototype 2fc677d. Reviewed both unmerged branches in temporary worktrees. Worker: 20 offline unittest cases passed. Prototype: 12 pytest cases passed, and four-process mock smoke test passed (two concurrent submissions, three clients agreeing at v3). Combined temporary merge with current main succeeded without conflicts; repeated worker, prototype, smoke and migration checks passed. Temporary merge aborted and worktrees removed after review; no branches merged or modified.
+
+Assessment: worker ready to merge as a continuity worker building block; prototype ready to merge as an explicitly isolated local/mock prototype. Not ready to claim a deployed integrated application. Prototype uses push POST /tasks and process-local queue/story backend; worker uses pull /v1/tasks/claim and /result. Authoritative PostgreSQL backend, task persistence, execution-path integration, real model and Kubernetes application validation remain outstanding. Prototype PR #1 reports clean/mergeable. No worker PR exists at review time. No merge-blocking defect found within their documented scope; container builds and live cluster/inference were not run in this review.
+
+## Siji branches merged
+
+2 December: at Jayden's explicit request merged reviewed siji/agent-worker through PR #3 (merge b5974eff014dfd896cf532638a66eee3de9a3514) and siji/story-workshop-prototype through PR #1 (merge cf324a5b8d9461e1a029ea99816011a2b8997e55). PR #1 was a draft; marked it ready before merging. Exact reviewed head commits were required in merge commands. Both GitHub PR states verified MERGED. Local main and jayden/story-api synchronised to cf324a5; remote jayden/story-api advanced too, clean working tree. Siji branches retained. Review test results were already obtained on these exact heads combined with the same main baseline. No K3s changes or end-to-end backend integration performed.
+
+## 2026-12-02 04:36 UTC - Jayden with Codex - Shared log workflow established
+
+Workflow change: designated the repository log as authoritative and reconciled four entries previously present only in Jayden's external upload copy: backend foundation push, foundation merge, Siji branch review, and Siji branch merges. Existing repository entries were preserved. Updated AGENTS.md and README.md to require branch synchronisation, append-only attributed entries and conflict resolution preserving both contributors' evidence. Added scripts/export_setup_log.py to export merged origin/main with a source commit/timestamp and refuse silent replacement of edited or unrecognised snapshots.
+
+Scope: documentation workflow only; no application code, database, Kubernetes configuration or running services changed. Exporting and uploading remain separate operations. Siji's clone obtains the workflow after fetching and merging the relevant main commit. This entry records configuration work, not new infrastructure test results.
+
+Validation: five exporter tests passed for merged-main export/provenance, repeat export, legacy-file protection with explicit replacement, local-edit protection and refusal to overwrite repository files. Whitespace checks passed. No new infrastructure experiments were run.
