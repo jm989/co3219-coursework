@@ -1,0 +1,16 @@
+**
+!story_api/
+!story_api/**
+story_api/__pycache__/
+story_api/.env
+story_api/.env.*
+!story_api/.env.example
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/id_ed25519*
+**/id_rsa*
+**/.kube/**
+**/kubeconfig*
+**/secrets.local/**

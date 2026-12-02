@@ -1,0 +1,88 @@
+# Run only in the reserved window after backup and private runtime Secret provisioning.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: story-api-migrate
+  namespace: storytelling
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        app: story-api-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: cloud1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: migrate
+        image: postgres:17-bookworm
+        command:
+        - /bin/sh
+        - /migration-tools/migrate.sh
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 128Mi
+        env:
+        - name: PGHOST
+          value: postgres.storytelling.svc.cluster.local
+        - name: PGPORT
+          value: '5432'
+        - name: PGDATABASE
+          value: storytelling
+        - name: PGUSER
+          value: postgres
+        - name: PGCONNECT_TIMEOUT
+          value: '5'
+        - name: HOME
+          value: /tmp
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-credentials
+              key: POSTGRES_PASSWORD
+        - name: STORY_RUNTIME_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: story-api-database
+              key: PGPASSWORD
+        volumeMounts:
+        - name: migrations
+          mountPath: /migrations
+          readOnly: true
+        - name: tools
+          mountPath: /migration-tools
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: migrations
+        configMap:
+          name: story-api-migrations
+      - name: tools
+        configMap:
+          name: story-api-migration-tools
+      - name: tmp
+        emptyDir:
+          medium: Memory
+          sizeLimit: 16Mi

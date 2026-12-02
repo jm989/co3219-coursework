@@ -195,3 +195,13 @@ This is the first proposal/review slice. Full three-role scheduling, synthesis
 and bounded refinement remain separate integration work, as do ARM64 packaging,
 private access control, shared deployment and real-model cross-node evaluation.
 There is no database/storage/control-plane high-availability claim.
+
+
+## Backend packaging preparation
+
+Issue #15 preparation is in [k8s/backend/README.md](../k8s/backend/README.md):
+nonroot image recipe, hashed Linux ARM64 dependency lock, private runtime
+Deployments/Service, explicit admin migration Job, nonsecret rendering, preflight,
+backup and data-preserving rollback. Image build, server dry-run and shared
+rollout are not verified by those files. API and coordinator readiness share the
+same runtime-role/schema checks through `python -m story_api.readiness`.
