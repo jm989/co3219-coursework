@@ -61,7 +61,10 @@ python3 -B -m worker
 
 The worker discards a submission after HTTP 409 and resumes polling. A model
 error or a result failure after the configured retries exits the process with
-an error. The API can reassign the task when its lease expires.
+an error. A response capped by Ollama's output token limit is a model error
+even if it contains valid JSON. If a result acknowledgement is lost, the worker
+retries the same submission body without rerunning generation. The API can
+reassign the task when its lease expires.
 
 ## Build for cloud3
 
