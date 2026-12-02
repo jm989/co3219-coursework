@@ -26,9 +26,85 @@ and version-checked updates, then stops it and removes the temporary data.
 It does not connect to Kubernetes or change the shared database. Set
 `POSTGRES_BIN` to your PostgreSQL binary directory on other systems.
 These tests do not yet verify concurrent API operations or the worker protocol.
-Application role permissions, backup/restore, task claiming and coordinator
-commit transactions are still pending. Do not deploy this branch's migration
+Runtime role permissions and an isolated backup/restore test are implemented
+as described below. Task claiming and coordinator commit transactions are still
+pending. Do not deploy this branch's migration
 to the shared database before coordinating the change.
+
+## Database runtime role and local backup verification
+
+Issue [#8](https://github.com/jm989/co3219-coursework/issues/8) separates the
+database owner/migration connection from the API's `story_app` login. Run the
+existing local test command above to verify migration replay, SCRAM login with
+a generated test password, permission denials, transaction rollback, and a
+custom-format backup restored to a separate database with matching table data.
+The test is isolated and does not need a live model, worker, or K3s credentials.
+
+`scripts/bootstrap_runtime_role.sql` runs **after** migrations, using the same
+database owner/admin connection. It creates `story_app` if absent, rejects an
+unexpected privileged/owning existing role, and applies explicit grants:
+
+| Tables | Runtime privileges |
+| --- | --- |
+| stories, rounds, tasks | SELECT, INSERT, UPDATE |
+| story_versions, submissions, proposals, reviews | SELECT, INSERT |
+| schema_migrations and unrelated tables | None |
+
+Runtime has schema USAGE, not CREATE, and no DELETE/TRUNCATE/table ownership.
+History/audit rows are append-only to this login. Future tables are deliberately
+not auto-granted: the migration owner must review explicit grants after each
+schema change and rerun the bootstrap. This script does not enforce narrative
+acceptance, version checks or every cross-table invariant; API transactions own
+those rules. Migration/admin users retain maintenance powers.
+
+For a **local or separately authorised** target, configure PostgreSQL's standard
+`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` and private `PGPASSFILE` outside Git.
+An admin/migration connection applies:
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -f migrations/001_initial.sql
+psql -X -v ON_ERROR_STOP=1 -f scripts/bootstrap_runtime_role.sql
+psql -X -c '\password story_app'
+```
+
+The final command securely prompts for the new runtime password locally. Run it
+only for initial provisioning or explicitly coordinated rotation; the bootstrap
+itself never sets, prints or changes a password. Do not use the existing admin
+password for the runtime role. In K3s, retain existing `postgres-credentials`
+key `POSTGRES_PASSWORD` for admin/migration setup. Proposed API Secret name is
+`story-api-database`, key `PGPASSWORD` for the separate `story_app` credential.
+Nonsecret runtime settings: `PGHOST=postgres.storytelling.svc.cluster.local`,
+`PGPORT=5432`, `PGDATABASE=storytelling`, `PGUSER=story_app`.
+The Secret is not created by this PR; wiring belongs to deployment issue #15.
+Readiness must use runtime credentials; it must not fall back to admin/demo mode.
+
+Backup/restore template (PostgreSQL 17 tools, trusted own backup):
+
+```bash
+umask 077
+pg_dump --format=custom --file=/private/backup/location/storytelling.dump
+createdb co3219_restore_check
+pg_restore --exit-on-error --single-transaction --no-owner \
+  --dbname=co3219_restore_check /private/backup/location/storytelling.dump
+```
+
+Choose a new backup filename and an unused restore database name. `PGDATABASE`
+selects the source for pg_dump; explicit restore target prevents overwriting it.
+The directory must exist, be private and be outside Git. Never use the live
+database as the restore target. Compare story text, facts, versions and audit
+rows, then test restricted-role reads and history-change denial on the restore.
+The automated test performs those comparisons for all existing tables and
+preserves the legacy public.persistence_check row.
+
+`pg_dump` contains database objects, not global roles/passwords. This tested
+same-cluster restore reuses the runtime role. For a different PostgreSQL cluster,
+an administrator must first provision the equivalent restricted role (without
+granting ownership), then restore and validate grants/passwords. A local restore
+does not establish cloud1 disk-loss recovery or database high availability.
+Keep backup archives and password files outside Git and never post their contents.
+
+No shared cluster migration/role/Secret change is authorised by running the
+local tests. Reserve a named deployment operator/window under issue #15 first.
 
 ## Responsibilities
 
