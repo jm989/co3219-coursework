@@ -125,3 +125,35 @@ def test_renderer_uses_verified_tag_and_only_nonsecret_sources(tmp_path):
             render(image,tmp_path/"not-written")
     with pytest.raises(ValueError):
         render("co3219-story-api:git-fixture",ROOT/"generated-do-not-create")
+
+
+@pytest.mark.parametrize("image",[
+    "registry.example:5000/co3219-story-api",
+    "co3219-story-api:",
+    "registry.example:5000/",
+    "co3219-story-api@sha256:123",
+    "co3219-story-api@sha256:"+"z"*64,
+    "co3219-story-api:latest",
+    "co3219-story-api:good tag",
+])
+def test_renderer_rejects_registry_ports_empty_tags_and_bad_digests(tmp_path,image):
+    from scripts.render_backend import render
+    destination=tmp_path/"must-not-render"
+    with pytest.raises(ValueError):
+        render(image,destination)
+    assert not destination.exists()
+
+
+@pytest.mark.parametrize("image",[
+    "registry.example:5000/co3219-story-api:git-fixture",
+    "registry.example:5000/team/co3219-story-api@sha256:"+"a"*64,
+    "co3219-story-api@sha256:"+"1"*64,
+    "co3219-story-api:git-fixture@sha256:"+"b"*64,
+])
+def test_renderer_accepts_explicit_tags_and_full_digests(tmp_path,image):
+    from scripts.render_backend import render
+    destination=tmp_path/"rendered"
+    render(image,destination)
+    resources=list(yaml.safe_load_all((destination/"runtime.yaml").read_text()))
+    assert all(container["image"]==image for resource in resources if resource["kind"]=="Deployment"
+               for container in resource["spec"]["template"]["spec"]["containers"])

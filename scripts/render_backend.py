@@ -1,14 +1,34 @@
 """Render deployment templates/SQL ConfigMaps locally; never connects to Kubernetes."""
 import argparse
 from pathlib import Path
+import re
 import yaml
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
+def validate_image_reference(image):
+    """Require a version on the final path component, not a registry port."""
+    if not image or any(c.isspace() for c in image) or image.count("@") > 1:
+        raise ValueError("Supply a concrete image tag or sha256 digest")
+    reference, separator, digest = image.partition("@")
+    if separator and not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        raise ValueError("Image digest must be sha256 followed by 64 lowercase hex characters")
+    component = reference.rsplit("/",1)[-1]
+    repository, colon, tag = component.partition(":")
+    if not re.fullmatch(r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*", repository):
+        raise ValueError("Image repository component is invalid")
+    if colon:
+        if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", tag) or tag.lower() in {"unbuilt","latest"}:
+            raise ValueError("Supply a nonempty version tag other than unbuilt/latest")
+    elif not separator:
+        raise ValueError("Supply an explicit image tag or digest; a registry port is not a tag")
+    if reference.startswith("/") or "//" in reference:
+        raise ValueError("Image repository path is invalid")
+
+
 def render(image,output):
-    if not image or ":" not in image or image.endswith((":unbuilt",":latest")):
-        raise ValueError("Supply an explicit verified image tag or digest, not unbuilt/latest")
+    validate_image_reference(image)
     output=Path(output).resolve()
     if output==ROOT or ROOT in output.parents:
         raise ValueError("Render outside the Git repository")
