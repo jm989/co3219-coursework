@@ -42,3 +42,24 @@ python3 -B -m worker
 The worker discards a submission after HTTP 409 and resumes polling. A model
 error or a result failure after the configured retries exits the process with
 an error. The API can reassign the task when its lease expires.
+
+## Build for cloud3
+
+From the repository root, build a Linux ARM64 image for the standalone worker
+and check that its command line starts.
+
+```sh
+docker buildx build --platform linux/arm64 --load -t co3219-continuity-worker:local worker
+docker run --rm co3219-continuity-worker:local --help
+```
+
+For the Ollama smoke test, set `OLLAMA_BASE_URL` and `OLLAMA_MODEL` to values
+reachable from the container. The worker image runs as UID 10001.
+
+```sh
+docker run --rm -e OLLAMA_BASE_URL -e OLLAMA_MODEL co3219-continuity-worker:local --check-ollama
+```
+
+For task polling, also pass `STORY_API_URL` and a unique `WORKER_ID` with
+`-e` and omit `--check-ollama`. Coordinate the image transfer and workload
+configuration with Jayden before applying it to the shared cluster.
