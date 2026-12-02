@@ -52,3 +52,37 @@ This contract is proposed, not yet agreed or implemented.
 Open a local clone in Codex, pull the latest `main`, and work on your own branch. Push your branch and open a pull request with what changed and how you tested it. Coordinate changes to the shared K3s deployment so one person applies them at a time.
 
 Keep implementation, interface examples, and test instructions in this repository. Use the [shared ChatGPT project](https://chatgpt.com/g/g-p-6b05d335683881919bb3198470ee68a9/project) for decisions and handovers. Keep cluster credentials, join tokens, and real Secret values outside Git. The PostgreSQL manifest references an existing Kubernetes Secret by name.
+
+### Shared setup log
+
+`docs/coursework-setup-log.md` is the single maintained setup log. Read the
+workflow in [AGENTS.md](AGENTS.md). Each person synchronises their own branch with
+main, appends verified results, and commits those entries with the related work.
+PR merges combine the history. If edits conflict, preserve both contributors'
+valid entries; fetching alone does not prevent concurrent edits.
+
+Start a session on your own clean working branch:
+
+```bash
+git status --short --branch
+git fetch origin
+git merge origin/main
+```
+
+Inspect and preserve uncommitted work before merging. Repeat the sync before
+finalising a PR and after the other person's PR merges. Avoid changing a branch
+or files used by another active agent; use a separate worktree when needed.
+
+For a ChatGPT upload, export the merged log to a location outside the repository:
+
+```bash
+git fetch origin
+python3 scripts/export_setup_log.py "/path/to/upload-folder/coursework-setup-log.md"
+```
+
+The exported file is labelled with its source commit and export time. The script
+does not push, merge, connect to the cluster, or upload to ChatGPT. Refresh Sources
+manually. For the first conversion of an existing legacy copy, reconcile its
+entries into Git first, then pass `--replace-existing`. Edited snapshots are also
+protected from silent replacement. Screenshot files remain separate assets;
+copy `docs/evidence/` alongside the export to preserve relative image links.
