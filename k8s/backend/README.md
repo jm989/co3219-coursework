@@ -1,8 +1,8 @@
 # Backend deployment preparation — issue #15
 
 These are preparation files. No ARM64 image build, server validation, shared
-migration or rollout has been verified by this branch. Coordinator PR #28 must
-be reviewed/merged before using this version. The current environment has no
+migration or rollout has been verified by this branch. Coordinator PR #28 and packaging PR #29 are reviewed and merged; actual build
+and coordinated rollout are still required. The current environment has no
 container builder, and read-only SSH to cloud1 was rejected even with Jayden's
 project key. Retain those limits in the setup log; YAML is not build evidence.
 

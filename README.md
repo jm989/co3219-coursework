@@ -6,8 +6,8 @@ The system is designed to run the storytelling application on K3s across `cloud1
 
 - `k8s/postgres.yaml` defines the PostgreSQL StatefulSet and internal Services. The existing deployment on `cloud1` passed a pod replacement persistence test.
 - Story/round and leased-task APIs are approved and merged through PRs #25/#27.
-- This #11 branch adds a locally tested [durable coordinator and synthetic round runner](story_api/README.md), pending peer review.
-- Shared application deployment and the first real cross-node story round remain pending.
+- The [durable coordinator and synthetic round runner](story_api/README.md) are locally tested, independently reviewed and merged through PR #28.
+- Backend deployment preparation is independently reviewed and merged through PR #29. Actual ARM64 build, shared application deployment and the first real cross-node story round remain pending.
 
 On `jayden/story-api`, `migrations/001_initial.sql` provides a transactional,
 replay-safe first schema for stories, versions, rounds, leases and agent results.
@@ -32,7 +32,7 @@ tests in `tests/api` verify story/round concurrency and process restart; see
 [API instructions](story_api/README.md).
 Runtime role permissions and an isolated backup/restore test are implemented
 as described below. Task claims/results have provisional local HTTP coverage; coordinator commit
-transactions have separate local coverage on this branch, pending review. Do not deploy this branch's migration
+transactions have separate local coverage and independent review through merged PR #28. Do not deploy this branch's migration
 to the shared database before coordinating the change.
 
 ## Database runtime role and local backup verification
@@ -125,11 +125,11 @@ local tests. Reserve a named deployment operator/window under issue #15 first.
 
 Approved baseline: [Worker and story API v1](docs/worker-api-proposal.md),
 confirmed through PRs #25 and #27. File path is retained for existing links.
-This branch adds one durable proposal/review/commit cycle and an isolated fake
+Merged PR #28 adds one durable proposal/review/commit cycle and an isolated fake
 round runner; see [API/coordinator instructions](story_api/README.md). Full
 three-role scheduling and real K3s/model integration remain outstanding.
 
-1. Complete independent review of the coordinator's transaction/recovery tests.
+1. Restore authenticated VM access and obtain a real ARM64 image build using the reviewed packaging.
 2. Coordinate application migration, API/coordinator and worker deployment.
 3. Run the first real cross-node round and verify its PostgreSQL version/history.
 
