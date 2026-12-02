@@ -1,0 +1,193 @@
+# Template only: replace unbuilt image with the verified imported tag before apply.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: story-api-config
+  namespace: storytelling
+data:
+  PGHOST: postgres.storytelling.svc.cluster.local
+  PGPORT: '5432'
+  PGDATABASE: storytelling
+  PGUSER: story_app
+  PGCONNECT_TIMEOUT: '3'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-api
+  namespace: storytelling
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: story-api
+  template:
+    metadata:
+      labels:
+        app: story-api
+        app.kubernetes.io/part-of: co3219-storytelling
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: cloud1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: api
+        image: co3219-story-api:unbuilt
+        imagePullPolicy: Never
+        ports:
+        - name: http
+          containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: story-api-config
+        env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: story-api-database
+              key: PGPASSWORD
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 2
+          failureThreshold: 30
+          timeoutSeconds: 2
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+      volumes:
+      - name: tmp
+        emptyDir:
+          medium: Memory
+          sizeLimit: 16Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-coordinator
+  namespace: storytelling
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: story-coordinator
+  template:
+    metadata:
+      labels:
+        app: story-coordinator
+        app.kubernetes.io/part-of: co3219-storytelling
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: cloud1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: coordinator
+        image: co3219-story-api:unbuilt
+        imagePullPolicy: Never
+        envFrom:
+        - configMapRef:
+            name: story-api-config
+        env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: story-api-database
+              key: PGPASSWORD
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 128Mi
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - story_api.readiness
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        command:
+        - python
+        - -m
+        - story_api.coordinator
+      volumes:
+      - name: tmp
+        emptyDir:
+          medium: Memory
+          sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: story-api
+  namespace: storytelling
+spec:
+  type: ClusterIP
+  selector:
+    app: story-api
+  ports:
+  - name: http
+    port: 8000
+    targetPort: http

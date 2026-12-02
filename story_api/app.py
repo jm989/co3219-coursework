@@ -15,6 +15,7 @@ from story_api.errors import ApiError
 from story_api.database import database as connect_database
 from story_api.validation import DatabaseText, ShortText
 from story_api.task_routes import register_task_routes
+from story_api.readiness import check_ready
 
 STATUS = {"pending": "queued", "running": "running", "committed": "completed",
           "rejected": "rejected", "stale": "stale", "failed": "failed"}
@@ -68,13 +69,7 @@ def create_app(conninfo: str = "") -> FastAPI:
     @app.get("/ready")
     def ready():
         with database() as db:
-            # Runtime reads check grants and story/round/lease migration objects.
-            db.execute("SELECT id,title,content,facts,version FROM storytelling.stories LIMIT 0")
-            db.execute("SELECT request_key,request_payload FROM storytelling.rounds LIMIT 0")
-            db.execute("SELECT story_id,version FROM storytelling.story_versions LIMIT 0")
-            db.execute("SELECT id,expires_at FROM storytelling.task_leases LIMIT 0")
-            db.execute("SELECT outcome_code,last_checked_at FROM storytelling.rounds LIMIT 0")
-            db.execute("SELECT id,payload FROM storytelling.round_events LIMIT 0")
+            check_ready(db)
         return {"status": "ready"}
 
     def story(db, sid, lock=False):

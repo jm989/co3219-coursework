@@ -25,7 +25,14 @@
   them accurately. Do not create a second competing runtime without agreement.
 - Link the issue from the PR; include exact validation commands, environment and
   results. Use status:review when ready. Get peer review and merge only when
-  authorised. Do not close an issue until its acceptance criteria and merged
+  authorised. Jayden has given standing permission to merge ready PRs without
+  asking again. For implementation changes, a separate agent's documented review
+  may satisfy the independent code review; record exact commits, findings and
+  validation. The user does not need to relay review requests to Siji. Shared
+  public-interface decisions still require agreement with the other contributor.
+  Preserve prior review history and resolve findings before merging. This does
+  not authorise shared deployment without its coordinated operator window.
+  Do not close an issue until its acceptance criteria and merged
   implementation/test evidence are linked; update blocked dependants afterward.
 - Record verified results in the existing repository setup log. Keep local,
   mocked, container and deployed real-model evidence distinct. Keep issue status
