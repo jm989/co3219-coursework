@@ -49,6 +49,14 @@ This contract is proposed, not yet agreed or implemented.
 
 ## Working together
 
+Use the [technical checklist and parallel-work tracker](https://github.com/jm989/co3219-coursework/issues/6)
+for issue ownership, priority, dependencies and acceptance tests. Start with a
+ready issue assigned to your role and claim it before editing; follow the issue
+workflow in [AGENTS.md](AGENTS.md). The tracker records the current gaps and links
+the Jayden, Siji and joint task lists. It is an issue-based board; no GitHub
+Projects permissions are required. Read the latest merged setup log as evidence,
+since ChatGPT project uploads and status chats are dated snapshots.
+
 Open a local clone in Codex, pull the latest `main`, and work on your own branch. Push your branch and open a pull request with what changed and how you tested it. Coordinate changes to the shared K3s deployment so one person applies them at a time.
 
 Keep implementation, interface examples, and test instructions in this repository. Use the [shared ChatGPT project](https://chatgpt.com/g/g-p-6b05d335683881919bb3198470ee68a9/project) for decisions and handovers. Keep cluster credentials, join tokens, and real Secret values outside Git. The PostgreSQL manifest references an existing Kubernetes Secret by name.
