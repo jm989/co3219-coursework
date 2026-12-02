@@ -360,3 +360,49 @@ def test_real_worker_retries_lost_ack_against_persistent_api(client, admin):
     assert len(generations) == 1
     assert admin.execute("SELECT count(*) FROM storytelling.submissions").fetchone()[0] == 1
     assert admin.execute("SELECT count(*) FROM storytelling.proposals").fetchone()[0] == 1
+
+
+def test_active_lease_replay_respects_current_capabilities(client, admin):
+    seed_task(client, admin)
+    original = claim(client, "writer", ["propose"]).json()
+    incompatible = claim(client, "writer", ["review"])
+    assert incompatible.status_code == 204 and incompatible.content == b""
+    # No revocation, renewal or replacement when capabilities change.
+    assert claim(client, "writer", ["propose"]).json() == original
+    assert admin.execute("SELECT attempts,status FROM storytelling.tasks").fetchone() == (1,"leased")
+    assert admin.execute("SELECT count(*) FROM storytelling.task_leases").fetchone()[0] == 1
+
+
+def test_migration_backfills_schema_002_active_and_expired_leases(client, admin, postgres):
+    import os
+    import subprocess
+    root = Path(__file__).resolve().parents[2]
+    pg_bin = Path(os.environ.get("POSTGRES_BIN", "/opt/homebrew/opt/postgresql@17/bin"))
+    active = seed_task(client, admin)
+    expired = seed_task(client, admin)
+    identities = [(active,"legacy-active",str(uuid4()),"300 seconds"),
+                  (expired,"legacy-expired",str(uuid4()),"-1 second")]
+    # Recreate the pre-003 schema shape with actual leased rows, before any API claims.
+    admin.execute("DROP TABLE storytelling.task_leases")
+    admin.execute("DELETE FROM storytelling.schema_migrations WHERE version=3")
+    for seed,worker,lease,remaining in identities:
+        admin.execute("""UPDATE storytelling.tasks SET status='leased',worker_id=%s,lease_id=%s,
+                         lease_expires_at=clock_timestamp()+%s::interval,attempts=1 WHERE id=%s""",
+                      (worker,lease,remaining,seed["id"]))
+    env = postgres["env"] | {"PGUSER": postgres["admin"]["user"]}
+    def apply(path):
+        subprocess.run([str(pg_bin / "psql"),"-X","-v","ON_ERROR_STOP=1","-f",str(root/path)],
+                       env=env, check=True, capture_output=True, text=True)
+    apply("migrations/003_task_leases.sql")
+    apply("scripts/bootstrap_runtime_role.sql")
+    assert admin.execute("SELECT count(*) FROM storytelling.task_leases").fetchone()[0] == 2
+    active_claim = claim(client,"legacy-active",["propose"]).json()
+    assert active_claim["lease_id"] == identities[0][2]
+    old = {"task_id":expired["id"],"lease_id":identities[1][2],"base_version":0}
+    body = proposal(old,"legacy-expired")
+    assert_error(submit(client,old,body),409,"lease_expired")
+    replacement = claim(client,"replacement",["propose"]).json()
+    assert replacement["task_id"] == expired["id"] and replacement["lease_id"] != old["lease_id"]
+    assert_error(submit(client,old,body),409,"lease_expired")
+    apply("migrations/003_task_leases.sql")
+    assert admin.execute("SELECT count(*) FROM storytelling.task_leases").fetchone()[0] == 3

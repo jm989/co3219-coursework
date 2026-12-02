@@ -106,7 +106,9 @@ allows other stories to progress during contention. A transient 204 can therefor
 mean no eligible unlocked work at that attempt; keep polling with jitter.
 
 Repeat claims with a valid existing lease return that same lease without renewal.
-Worker capabilities should stay stable during its lease. Expired work gets a new
+A claim advertising incompatible capabilities returns empty 204 and preserves
+the active lease, its expiration and attempt count. A later compatible request
+replays that same lease. The worker can still complete the original assignment. Expired work gets a new
 UUID and increments attempts; append-only task_leases preserves old identities so
 old holders receive lease_expired while fabricated leases receive lease_mismatch.
 After cleaning an obsolete/incompatible previous lease, a worker may receive 204
@@ -117,7 +119,11 @@ string values; JSON key order is irrelevant. Accepted receipts are stored in the
 same transaction as proposal/review insertion and task completion. Accepted
 submission replay is checked before current version, lease or task state. A
 failed write/commit cannot return recorded. Runtime can SELECT/INSERT lease
-history and cannot UPDATE/DELETE it. Apply migration 003 before rerunning grants.
+history and cannot UPDATE/DELETE it. Apply migration 003 before rerunning grants. It backfills all current leased
+rows, including expired ones, from schema 002. Historical issue timestamps are
+derived from the earlier task creation time or expiry minus 300 seconds; lease
+IDs, worker identities and exact expirations are preserved. Duplicate legacy
+lease IDs fail the migration rather than discard history.
 
 A canonical version change marks the obsolete round stale and cancels unfinished
 work, committing that cancellation before returning 409. An incorrect submitted

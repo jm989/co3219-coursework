@@ -126,7 +126,9 @@ def claim_task(db, body):
         return None
     now = clock(db)
     if task["status"] == "leased" and task["lease_expires_at"] > now:
-        return claim_view(db, task) if task["worker_id"] == body.worker_id else None
+        return claim_view(db, task) if (task["worker_id"] == body.worker_id
+                and task["type"] in body.capabilities
+                and independent(db, task, body.worker_id)) else None
     if task["status"] not in ("pending", "leased"):
         return None
     if task["type"] not in body.capabilities or not independent(db, task, body.worker_id):
