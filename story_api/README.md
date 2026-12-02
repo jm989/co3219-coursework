@@ -3,7 +3,9 @@
 Provisional implementation of the proposed revision
 `2026-12-02-story-round-v1` in [the contract](../docs/worker-api-proposal.md).
 Joint agreement is pending #7. Stores canonical stories, seed history, requests
-and round receipts in PostgreSQL. No task execution or model calls yet (#10–#11).
+and round receipts in PostgreSQL. Task claims/results are provisionally implemented
+for #10; task creation, scheduling and story commit remain #11. No model calls
+run inside the API.
 Worker files and the isolated Story Workshop prototype are unchanged.
 
 ## Local startup
@@ -83,3 +85,56 @@ five-second statement timeouts. Database errors return sanitized 503 responses.
 Per-story row locking serialises requests across API replicas. Immutable seed
 history and round identity persist across restarts; no canonical state is cached.
 Round events/error diagnostics remain empty/null pending durable coordinator work.
+
+## Worker task protocol (provisional #10)
+
+`POST /v1/tasks/claim` and `POST /v1/tasks/{task_id}/result` implement the existing
+proposed wire shapes. Worker identities are nonblank, NUL-free text; proposal/review
+strings retain whitespace and reject blank/NUL input. Wrong result type or proposal
+reference maps to 422 invalid_request; a forged self-review assignment maps to
+409 lease_mismatch. These implementation details remain subject to joint review.
+The exact contract document under review in PR #25 is unchanged here.
+Tasks are inserted by the future coordinator; there is no
+public task-creation shortcut. HTTP tests seed tasks as an admin in the temporary
+cluster only. Successful result receipts mean persisted results, not story commit.
+
+Claims hold a transaction-scoped per-worker advisory lock and a story row lock,
+then round/task locks. Results serialize the global submission ID, then use the
+same story->round/task lock order. Future coordinator mutations must also lock
+the story before its rounds/tasks. A claim locks at most one story; SKIP LOCKED
+allows other stories to progress during contention. A transient 204 can therefore
+mean no eligible unlocked work at that attempt; keep polling with jitter.
+
+Repeat claims with a valid existing lease return that same lease without renewal.
+A claim advertising incompatible capabilities returns empty 204 and preserves
+the active lease, its expiration and attempt count. A later compatible request
+replays that same lease. The worker can still complete the original assignment. Expired work gets a new
+UUID and increments attempts; append-only task_leases preserves old identities so
+old holders receive lease_expired while fabricated leases receive lease_mismatch.
+After cleaning an obsolete/incompatible previous lease, a worker may receive 204
+and obtain other work on its next poll. Model execution stays outside transactions.
+
+Duplicate submissions compare the normalized UUID fields and exact validated
+string values; JSON key order is irrelevant. Accepted receipts are stored in the
+same transaction as proposal/review insertion and task completion. Accepted
+submission replay is checked before current version, lease or task state. A
+failed write/commit cannot return recorded. Runtime can SELECT/INSERT lease
+history and cannot UPDATE/DELETE it. Apply migration 003 before rerunning grants. It backfills all current leased
+rows, including expired ones, from schema 002. Historical issue timestamps are
+derived from the earlier task creation time or expiry minus 300 seconds; lease
+IDs, worker identities and exact expirations are preserved. Duplicate legacy
+lease IDs fail the migration rather than discard history.
+
+A canonical version change marks the obsolete round stale and cancels unfinished
+work, committing that cancellation before returning 409. An incorrect submitted
+version while canonical state is still valid returns 409 without cancelling the
+healthy round. Independent review excludes the proposal author at claim and
+result time. An independent review process ID is required; this internal protocol
+still relies on private network access, not a complete worker authentication layer.
+
+Run `python -m pytest -q tests/api/test_tasks.py -p no:cacheprovider` for the task
+suite alone. Includes two-process races, expiry/reclaim, restart, rollback,
+self-review/stale rejection and a real worker transport behind a loopback proxy
+that drops the first accepted result acknowledgement. Fixed generation is called
+once; the retry reuses the identical bytes and produces one durable result.
+No live Ollama, worker deployment or coordinator execution is established by it.
