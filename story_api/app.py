@@ -1,11 +1,9 @@
 """Short database transactions; no in-memory canonical state or demo fallback."""
-from contextlib import contextmanager
 from datetime import timezone
 from typing import Annotated
 from uuid import UUID, uuid4
 
 import psycopg
-from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
 from story_api.errors import ApiError
+from story_api.database import database as connect_database
 from story_api.validation import DatabaseText, ShortText
 from story_api.task_routes import register_task_routes
 
@@ -37,13 +36,8 @@ def create_app(conninfo: str = "") -> FastAPI:
     """Empty conninfo uses libpq PG* environment settings, including private auth."""
     app = FastAPI(title="Story API", version="0.1.0")
 
-    @contextmanager
-    def database():
-        with psycopg.connect(conninfo, connect_timeout=3, row_factory=dict_row,
-                             options="-c statement_timeout=5000 -c lock_timeout=3000") as db:
-            if db.execute("SELECT current_user AS name").fetchone()["name"] != "story_app":
-                raise ApiError(503, "database_unavailable", "Runtime database login is unavailable.")
-            yield db
+    def database(*, snapshot=False):
+        return connect_database(conninfo, snapshot=snapshot)
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError):
@@ -79,6 +73,8 @@ def create_app(conninfo: str = "") -> FastAPI:
             db.execute("SELECT request_key,request_payload FROM storytelling.rounds LIMIT 0")
             db.execute("SELECT story_id,version FROM storytelling.story_versions LIMIT 0")
             db.execute("SELECT id,expires_at FROM storytelling.task_leases LIMIT 0")
+            db.execute("SELECT outcome_code,last_checked_at FROM storytelling.rounds LIMIT 0")
+            db.execute("SELECT id,payload FROM storytelling.round_events LIMIT 0")
         return {"status": "ready"}
 
     def story(db, sid, lock=False):
@@ -132,31 +128,36 @@ def create_app(conninfo: str = "") -> FastAPI:
         # This is a stable acceptance receipt; GET reports the current state.
         return {"id": rid, "status": "queued"}
 
-    def round_view(row):
+    def round_view(db, row):
+        audit = db.execute("SELECT id,kind,payload,created_at FROM storytelling.round_events WHERE round_id=%s ORDER BY created_at,id",
+                           (row["id"],)).fetchall()
+        for item in audit:
+            item["created_at"] = item["created_at"].astimezone(timezone.utc)
+
         return {"id": row["id"], "story_id": row["story_id"], "base_version": row["base_version"],
                 "prompt": row["request"], "status": STATUS[row["status"]], "version": row["version"],
                 "created_at": row["created_at"].astimezone(timezone.utc),
                 "finished_at": row["finished_at"].astimezone(timezone.utc) if row["finished_at"] else None,
-                "events": [], "error": None}
+                "events": audit, "error": row["outcome_message"]}
 
     round_query = """SELECT r.*, v.version FROM storytelling.rounds r
         LEFT JOIN storytelling.story_versions v ON v.round_id=r.id WHERE r.story_id=%s"""
 
     @app.get("/api/stories/{story_id}/rounds")
     def list_rounds(story_id: UUID):
-        with database() as db:
+        with database(snapshot=True) as db:
             story(db, story_id)
             rows = db.execute(round_query + " ORDER BY r.created_at DESC,r.id DESC LIMIT 8", (story_id,)).fetchall()
-            return [round_view(row) for row in rows]
+            return [round_view(db, row) for row in rows]
 
     @app.get("/api/stories/{story_id}/rounds/{round_id}")
     def get_round(story_id: UUID, round_id: UUID):
-        with database() as db:
+        with database(snapshot=True) as db:
             story(db, story_id)
             row = db.execute(round_query + " AND r.id=%s", (story_id, round_id)).fetchone()
             if row is None:
                 raise ApiError(404, "round_not_found", "Round does not exist for this story.")
-            return round_view(row)
+            return round_view(db, row)
 
     register_task_routes(app, database)
     return app

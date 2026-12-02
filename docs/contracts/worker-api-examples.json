@@ -1,5 +1,5 @@
 {
-  "status": "PROPOSAL",
+  "status": "APPROVED_BASELINE",
   "revision": "2026-12-02-story-round-v1",
   "examples": {
     "claim_request": {
@@ -105,5 +105,9 @@
       },
       "note": "Replay of identical proposal_result returns original receipt, even after commit."
     }
-  }
+  },
+  "approved_revision_commits": [
+    "96876d3",
+    "b3a43ec"
+  ]
 }

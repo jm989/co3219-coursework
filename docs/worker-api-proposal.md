@@ -1,9 +1,15 @@
-# Worker API v1 proposal
+# Worker and story API v1 baseline
 
-Status: **PROPOSAL — Jayden and Siji must agree before treating this as fixed.**
-Prepared 1 December; revised 2 December 2026. Exact joint approval is pending in issue #7.
-Revision: `2026-12-02-story-round-v1`. Story/round implementation is provisional
-on `jayden/story-http-9`; task routes remain pending issues #10–#11.
+Status: **APPROVED BASELINE**, revision `2026-12-02-story-round-v1`.
+Jayden confirmed the merge; Siji approved exact `96876d3` in
+[PR #25](https://github.com/jm989/co3219-coursework/pull/25), merged as `5a3fef6`.
+Siji also approved the compatible-capability 204 behaviour and lease upgrade
+handling at `b3a43ec` in [PR #27](https://github.com/jm989/co3219-coursework/pull/27),
+merged as `86bfc60`. This records the existing agreement; it does not approve
+new coordinator code or establish shared deployment.
+
+Coordinator audit/outcome population below is the #11 implementation for peer
+review. Original story/round/claim/result fields and fixture IDs are retained.
 
 ## Scope and ownership
 
@@ -25,12 +31,12 @@ lease, proposal and submission IDs are UUID strings; worker IDs are text. Client
 treat IDs as opaque and do not derive meaning from UUID structure. Versions are
 non-negative integers; dates are UTC RFC3339. All examples are synthetic.
 
-## Story and round interface for joint review
+## Story and round interface
 
 The exact machine-readable examples are in
 [story-round-examples.json](contracts/story-round-examples.json) and
 [worker-api-examples.json](contracts/worker-api-examples.json). Both carry the
-same proposed revision above. These examples do not establish joint approval.
+same baseline revision above. The linked PR reviews record joint approval.
 
 | Method and route | Request | Response |
 | --- | --- | --- |
@@ -64,10 +70,12 @@ created_at,finished_at,events,error`. `version` is the version committed by this
 round, or null; it is not the story's latest unrelated version. Timestamps are UTC;
 `finished_at` is null until terminal processing. Status maps SQL `pending` to
 `queued`, `committed` to `completed`; `running,rejected,stale,failed` are unchanged.
-POST's `queued` is an acceptance receipt; poll GET for live state. The #9 slice
-returns `events:[]` and `error:null`: durable task events/outcome diagnostics come
-with #10–#11. These fields do not imply work has run or succeeded. Rounds remain
-queued until the coordinator is implemented; POST does not call the model.
+POST's `queued` is an acceptance receipt; poll GET for live state. Before the
+coordinator processes a round, events is empty and error is null. The #11
+implementation populates events with `{id,kind,payload,created_at}`; IDs are UUIDs
+and timestamps UTC. Payloads include task/proposal/review/submission IDs at the
+relevant transition. Error is a sanitized terminal explanation or null on success.
+Coordinator event/outcome population is pending #11 review. POST never calls the model.
 
 Missing story/round returns `404 story_not_found` / `round_not_found` respectively.
 Malformed UUIDs, missing keys or invalid bodies return `422 invalid_request`.
@@ -79,8 +87,8 @@ otherwise 503. There is no admin or in-memory fallback. Keep the service private
 
 The existing prototype UI must be adapted to this persistence path under #14;
 its process-local coordinator remains a separate demonstration. The authoritative
-coordinator will be built into this backend under #11, reusing reviewed policy
-where compatible. This API does not start another in-memory coordinator.
+coordinator runs from this backend under #11 as a separate polling process,
+reusing the prototype's append-only, version-checked, independent-review rules. This API does not start another in-memory coordinator.
 
 ## 1 Claim a task
 
@@ -147,7 +155,9 @@ Response `200 OK` for a review task:
 - Claims are allocated atomically in PostgreSQL, for example using row locks and
   `SKIP LOCKED`. Two workers cannot obtain the same active lease.
 - One active task per worker ID. Repeating a claim while that worker has a valid
-  lease returns that same task/lease. This handles a lost claim response.
+  lease returns that same task/lease for compatible capabilities. This handles a
+  lost claim response. Incompatible capabilities return empty 204 without
+  revocation/renewal or an attempt increment; a compatible retry replays the lease.
 - Proposed lease duration: 300 seconds, measured by the server. Expired work can
   be claimed again with a **new lease ID**. The old result cannot complete it.
 - No heartbeat endpoint in the first milestone. Workers bound model requests to
@@ -287,7 +297,7 @@ Siji's mock API and fixed model responses:
 4. Bound model-call time; handle unavailable Ollama without reporting success.
 5. Poll with stable process ID; never complete a task using an old lease.
 
-## Work Jayden can start before agreement
+## Implementation ownership after agreement
 
 - Local PostgreSQL development/migration setup, separate application role and
   environment-based configuration; do not alter the shared cluster yet.
@@ -295,20 +305,35 @@ Siji's mock API and fixed model responses:
   submissions/proposals/reviews; task results and version history must be durable.
 - Version-checked append transaction and at-most-once round commit tests.
 - Story creation/read APIs and fake-worker fixtures; these are outside the worker
-  contract. Keep endpoint-specific bindings isolated until both approve v1.
+  contract. Keep endpoint-specific bindings consistent with this approved baseline.
 - Database health check and backup/restore test instructions.
 
 ## Agreement checklist and boundaries
 
-- [ ] Both approve exact revision `2026-12-02-story-round-v1` and shared JSON fixtures.
-- [ ] Both agree on story/round routes, state mapping, limits and idempotency scope.
-- [ ] Both agree on the two worker routes, JSON fields and result acknowledgement.
-- [ ] Both agree on 300-second leases, 180-second model timeout and no heartbeat.
-- [ ] Both agree on append-only passage semantics and approve/reject first round.
-- [ ] Both agree on retry/conflict handling and independent tests.
+- [x] Both approve exact revision `2026-12-02-story-round-v1` and shared JSON fixtures.
+- [x] Both agree on story/round routes, state mapping, limits and idempotency scope.
+- [x] Both agree on the two worker routes, JSON fields and result acknowledgement.
+- [x] Both agree on 300-second leases, 180-second model timeout and no heartbeat.
+- [x] Both agree on append-only passage semantics and approve/reject first round.
+- [x] Both agree on retry/conflict handling and independent tests.
 
-This is a proposed internal API. `worker_id`/`lease_id` are coordination fields,
+This is an approved internal baseline API. `worker_id`/`lease_id` are coordination fields,
 not a complete authentication scheme. Keep the service private and settle access
 control before exposure. No real credentials belong in these examples.
 Only one person applies shared K3s changes at a time. Both review PRs before
 merging the agreed contract and corresponding implementations.
+
+## First slice and later three-role collaboration
+
+The first persisted round is one proposal plus an independent approve/reject
+review. Plot, character/dialogue and continuity policies already exist in the
+standalone worker. The target extension is role-specific proposals from plot, character/dialogue
+and continuity agents, independent cross-role review, synthesis of accepted
+contributions, and independent review of the combined passage. A revision may
+use peer feedback once and must be re-reviewed before commit. Persisted role/
+phase dispatch and synthesis remain #13/#11 follow-up integration; the prototype still
+demonstrates those policies separately. The current worker polling path defaults
+to continuity. No role/phase fields or refinement endpoint are silently added
+here. Agree any wire extension with Siji and update shared fixtures before
+connecting full role scheduling. The #11 coordinator preserves this first-slice
+scope and uses the existing instructions/context/proposal fields.
