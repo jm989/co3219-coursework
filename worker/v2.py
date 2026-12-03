@@ -211,7 +211,14 @@ def build_v2_result(task, worker_id, generate):
         result = {"type": "contribution", "role": role,
                   "text": _bounded_text(output["continuation"], 4000)}
     elif stage == "synthesis":
-        output = propose(context, generate, role="plot")
+        def generate_synthesis(prompt):
+            return generate(
+                "Synthesize the plot, character/dialogue and continuity contributions "
+                "in the supplied input into one coherent next passage. "
+                "Preserve the established story and facts.\n" + prompt
+            )
+
+        output = propose(context, generate_synthesis, role="plot")
         result = {"type": "candidate", "text": _bounded_text(output["continuation"], 8000)}
     elif stage == "revision:1":
         feedback = {"verdict": "revise", "rationale": inputs["feedback"]["reason"]}
@@ -261,6 +268,11 @@ def process_next_task(api, state, generate):
                 raise
             error.close()
             logger.warning("Result for task %s was rejected", task_id)
+            state.data.pop("task_id")
+            state.data.pop("result")
+            state.data["status"] = "intent"
+            state.save()
+            return False
         state.data = {key: state.data[key] for key in
                       ("version", "base_worker_id", "worker_id", "capabilities")}
         state.data["status"] = "idle"
@@ -277,12 +289,8 @@ def process_next_task(api, state, generate):
         state.data["status"] = "idle"
         state.save()
         return False
-    if previous_status == "claiming":
-        # The previous claim could have obtained a lease whose response was lost.
-        # Keep quarantining until the server reports no compatible active lease.
-        return False
     _validate_task(task, state.capabilities)
-    if previous_status == "intent" and (
+    if previous_status in {"claiming", "intent"} and previous_task is not None and (
         task["task_id"], task["lease_id"]
     ) == (previous_task["task_id"], previous_task["lease_id"]):
         state.data["status"] = "intent"

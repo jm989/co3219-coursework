@@ -61,10 +61,12 @@ A replacement pod needs its own state directory and pod-specific `WORKER_ID`.
 Losing the state directory also loses unsent results, so the old lease must
 expire. Do not share an identity or state volume with another worker.
 
-Before each claim the worker persists a claim marker. A process interrupted while
-a claim is in flight discards any replayed claim until the API returns no
-eligible task. Before requesting a generation start, it persists the task and
-lease as an intent using a synced atomic replacement. Only a matching,
+Before each claim the worker persists a claim marker while retaining the most
+recent generation intent. After an interrupted claim, a returned lease can be
+processed if it differs from that retained intent: no generation start could
+have been sent for it before the intent was saved. Before requesting a
+generation start, the worker persists the task and lease as an intent using a
+synced atomic replacement. Only a matching,
 unambiguous dispatch grant permits one model call. A restart with an intent
 never starts or generates again on that lease. After generation, the worker
 persists the submission ID and result before sending them. A restart replays
