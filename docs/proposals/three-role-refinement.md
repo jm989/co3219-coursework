@@ -30,23 +30,25 @@ All tasks use the same immutable story snapshot and base version:
 2. Schedule one synthesis task that references all three saved contribution IDs.
    The synthesizer produces one candidate passage. Synthesis is an explicit
    capability, not an implicit coordinator model call.
-3. Schedule a review of that candidate by a worker distinct from the synthesizer
-   **and all contribution authors**. An approval permits the atomic commit below.
+3. Schedule a review of that candidate by a worker distinct from the candidate author. A contribution author may
+   review if they did not author the candidate. An approval permits the atomic commit below.
    A rejection creates one revision task using that candidate and its review
    feedback; it must be performed by the synthesizer or another synthesis-capable
    worker. A revision is a new candidate with a parent and a new author identity.
-4. Independently review the revision, excluding its author, the original
-   synthesizer and all contribution authors. Approval permits commit; rejection
+4. Independently review the revision, excluding the revision author. A previous contributor or reviewer may
+   review if they did not author the revised candidate. Approval permits commit; rejection
    terminates the round as rejected. Missing eligible capacity waits until the
    round deadline, then fails; it never relaxes independence.
 
-This conservative independence rule requires a reviewer distinct from every
-contributor and both candidate authors. The synthesizer may also be a contributor;
-a different revision author increases the excluded set. Required fleet size
-therefore depends on the actual assignments and role capabilities. A
-three-instance fleet alone may be insufficient. Capacity must be agreed before
-execution; role names do not themselves prove distinct workers. The rule is a
-proposal to discuss, not an assertion about coursework requirements.
+The recommended minimum preserves the existing author/reviewer inequality for
+each candidate and makes contribution and synthesis provenance visible to the
+reviewer. Three distinct workers can fill the three contribution roles, with
+one synthesizing and another reviewing, provided their capabilities support the
+assignments. A contributor who reviews may favour their own contribution; this
+is a quality risk, so record that relationship. An optional stricter alternative
+excludes all contribution authors from final review, but may need additional
+worker capacity. Siji must agree on the rule, capabilities and resource budget;
+three running workers alone do not prove eligible capacity.
 
 The logical budget is at most three contributions, one synthesis, two reviews
 and one revision: **seven accepted task results**, at most two candidate versions
@@ -97,8 +99,8 @@ errors and full request/response schemas.
  "decision":"approve"}
 ```
 
-The same eligible reviewer may re-review, but approval applies only to the exact
-candidate reviewed. Persist candidate text and provenance, input IDs, review
+The same eligible reviewer may re-review if distinct from that candidate's
+author, but approval applies only to the exact candidate reviewed. Persist candidate text and provenance, input IDs, review
 results and author/reviewer identities. Reject a review for another candidate,
 self-review, missing lineage, duplicate stage, unsupported role or altered base.
 Facts are context; model output cannot directly mutate canonical facts.
