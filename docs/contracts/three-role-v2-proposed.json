@@ -1,0 +1,957 @@
+{
+  "status": "PROPOSED / UNAPPROVED",
+  "revision": "three-role-v2-proposed-2026-12-03",
+  "round_creation": {
+    "method": "POST",
+    "path": "/api/stories/10000000-0000-4000-8000-000000000001/rounds",
+    "headers": {
+      "Idempotency-Key": "example-v2-round-001"
+    },
+    "request": {
+      "prompt": "Continue the station story.",
+      "workflow": "three-role-v2"
+    },
+    "response": {
+      "status": 202,
+      "body": {
+        "id": "10000000-0000-4000-8000-000000000002",
+        "status": "queued"
+      }
+    }
+  },
+  "limits": {
+    "round_deadline_seconds": 900,
+    "lease_seconds": 300,
+    "max_leases_per_task": 2,
+    "max_logical_tasks": 7,
+    "model_dispatches_per_lease": 1,
+    "model_timeout_seconds": 180,
+    "prompt_characters": 1000,
+    "contribution_characters": 4000,
+    "candidate_characters": 8000,
+    "review_reason_characters": 2000,
+    "worker_id_characters": 128,
+    "idempotency_key_visible_ascii_characters": 128
+  },
+  "stages": [
+    {
+      "stage_key": "contribution:plot",
+      "claim": {
+        "method": "POST",
+        "path": "/v2/tasks/claim",
+        "request": {
+          "worker_id": "worker-plot",
+          "workflow": "three-role-v2",
+          "capabilities": [
+            "contribute:plot"
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "workflow": "three-role-v2",
+            "round_id": "10000000-0000-4000-8000-000000000002",
+            "story_id": "10000000-0000-4000-8000-000000000001",
+            "base_version": 0,
+            "round_deadline": "2026-12-03T12:15:00Z",
+            "story_context": {
+              "text": "Maya and Leo enter the station.",
+              "facts": [
+                "The drive is in a locked cabinet."
+              ]
+            },
+            "instructions": "Continue consistently with the story and facts.",
+            "task_id": "10000000-0000-4000-8000-000000000100",
+            "stage_key": "contribution:plot",
+            "attempt": 1,
+            "required_capability": "contribute:plot",
+            "lease_id": "10000000-0000-4000-8000-000000000200",
+            "lease_expires_at": "2026-12-03T12:05:00Z",
+            "input": {
+              "role": "plot"
+            }
+          }
+        }
+      },
+      "generation_start": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000100/generation-start",
+        "request": {
+          "worker_id": "worker-plot",
+          "lease_id": "10000000-0000-4000-8000-000000000200"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000100",
+            "lease_id": "10000000-0000-4000-8000-000000000200",
+            "dispatch_granted": true
+          }
+        }
+      },
+      "submission": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000100/result",
+        "request": {
+          "worker_id": "worker-plot",
+          "lease_id": "10000000-0000-4000-8000-000000000200",
+          "submission_id": "10000000-0000-4000-8000-000000000300",
+          "base_version": 0,
+          "result": {
+            "type": "contribution",
+            "role": "plot",
+            "text": "The station lights return."
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000100",
+            "submission_id": "10000000-0000-4000-8000-000000000300",
+            "status": "recorded",
+            "result_id": "10000000-0000-4000-8000-000000000030"
+          }
+        }
+      }
+    },
+    {
+      "stage_key": "contribution:character_dialogue",
+      "claim": {
+        "method": "POST",
+        "path": "/v2/tasks/claim",
+        "request": {
+          "worker_id": "worker-character",
+          "workflow": "three-role-v2",
+          "capabilities": [
+            "contribute:character_dialogue"
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "workflow": "three-role-v2",
+            "round_id": "10000000-0000-4000-8000-000000000002",
+            "story_id": "10000000-0000-4000-8000-000000000001",
+            "base_version": 0,
+            "round_deadline": "2026-12-03T12:15:00Z",
+            "story_context": {
+              "text": "Maya and Leo enter the station.",
+              "facts": [
+                "The drive is in a locked cabinet."
+              ]
+            },
+            "instructions": "Continue consistently with the story and facts.",
+            "task_id": "10000000-0000-4000-8000-000000000101",
+            "stage_key": "contribution:character_dialogue",
+            "attempt": 1,
+            "required_capability": "contribute:character_dialogue",
+            "lease_id": "10000000-0000-4000-8000-000000000201",
+            "lease_expires_at": "2026-12-03T12:05:00Z",
+            "input": {
+              "role": "character_dialogue"
+            }
+          }
+        }
+      },
+      "generation_start": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000101/generation-start",
+        "request": {
+          "worker_id": "worker-character",
+          "lease_id": "10000000-0000-4000-8000-000000000201"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000101",
+            "lease_id": "10000000-0000-4000-8000-000000000201",
+            "dispatch_granted": true
+          }
+        }
+      },
+      "submission": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000101/result",
+        "request": {
+          "worker_id": "worker-character",
+          "lease_id": "10000000-0000-4000-8000-000000000201",
+          "submission_id": "10000000-0000-4000-8000-000000000301",
+          "base_version": 0,
+          "result": {
+            "type": "contribution",
+            "role": "character_dialogue",
+            "text": "Maya asks Leo to check the signal."
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000101",
+            "submission_id": "10000000-0000-4000-8000-000000000301",
+            "status": "recorded",
+            "result_id": "10000000-0000-4000-8000-000000000031"
+          }
+        }
+      }
+    },
+    {
+      "stage_key": "contribution:continuity",
+      "claim": {
+        "method": "POST",
+        "path": "/v2/tasks/claim",
+        "request": {
+          "worker_id": "worker-continuity",
+          "workflow": "three-role-v2",
+          "capabilities": [
+            "contribute:continuity"
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "workflow": "three-role-v2",
+            "round_id": "10000000-0000-4000-8000-000000000002",
+            "story_id": "10000000-0000-4000-8000-000000000001",
+            "base_version": 0,
+            "round_deadline": "2026-12-03T12:15:00Z",
+            "story_context": {
+              "text": "Maya and Leo enter the station.",
+              "facts": [
+                "The drive is in a locked cabinet."
+              ]
+            },
+            "instructions": "Continue consistently with the story and facts.",
+            "task_id": "10000000-0000-4000-8000-000000000102",
+            "stage_key": "contribution:continuity",
+            "attempt": 1,
+            "required_capability": "contribute:continuity",
+            "lease_id": "10000000-0000-4000-8000-000000000202",
+            "lease_expires_at": "2026-12-03T12:05:00Z",
+            "input": {
+              "role": "continuity"
+            }
+          }
+        }
+      },
+      "generation_start": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000102/generation-start",
+        "request": {
+          "worker_id": "worker-continuity",
+          "lease_id": "10000000-0000-4000-8000-000000000202"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000102",
+            "lease_id": "10000000-0000-4000-8000-000000000202",
+            "dispatch_granted": true
+          }
+        }
+      },
+      "submission": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000102/result",
+        "request": {
+          "worker_id": "worker-continuity",
+          "lease_id": "10000000-0000-4000-8000-000000000202",
+          "submission_id": "10000000-0000-4000-8000-000000000302",
+          "base_version": 0,
+          "result": {
+            "type": "contribution",
+            "role": "continuity",
+            "text": "The drive remains in the locked cabinet."
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000102",
+            "submission_id": "10000000-0000-4000-8000-000000000302",
+            "status": "recorded",
+            "result_id": "10000000-0000-4000-8000-000000000032"
+          }
+        }
+      }
+    },
+    {
+      "stage_key": "synthesis",
+      "claim": {
+        "method": "POST",
+        "path": "/v2/tasks/claim",
+        "request": {
+          "worker_id": "worker-plot",
+          "workflow": "three-role-v2",
+          "capabilities": [
+            "synthesize"
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "workflow": "three-role-v2",
+            "round_id": "10000000-0000-4000-8000-000000000002",
+            "story_id": "10000000-0000-4000-8000-000000000001",
+            "base_version": 0,
+            "round_deadline": "2026-12-03T12:15:00Z",
+            "story_context": {
+              "text": "Maya and Leo enter the station.",
+              "facts": [
+                "The drive is in a locked cabinet."
+              ]
+            },
+            "instructions": "Continue consistently with the story and facts.",
+            "task_id": "10000000-0000-4000-8000-000000000103",
+            "stage_key": "synthesis",
+            "attempt": 1,
+            "required_capability": "synthesize",
+            "lease_id": "10000000-0000-4000-8000-000000000203",
+            "lease_expires_at": "2026-12-03T12:05:00Z",
+            "input": {
+              "contributions": [
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000030",
+                  "role": "plot",
+                  "author_worker_id": "worker-plot",
+                  "text": "The station lights return."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000031",
+                  "role": "character_dialogue",
+                  "author_worker_id": "worker-character",
+                  "text": "Maya asks Leo to check the signal."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000032",
+                  "role": "continuity",
+                  "author_worker_id": "worker-continuity",
+                  "text": "The drive remains in the locked cabinet."
+                }
+              ]
+            }
+          }
+        }
+      },
+      "generation_start": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000103/generation-start",
+        "request": {
+          "worker_id": "worker-plot",
+          "lease_id": "10000000-0000-4000-8000-000000000203"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000103",
+            "lease_id": "10000000-0000-4000-8000-000000000203",
+            "dispatch_granted": true
+          }
+        }
+      },
+      "submission": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000103/result",
+        "request": {
+          "worker_id": "worker-plot",
+          "lease_id": "10000000-0000-4000-8000-000000000203",
+          "submission_id": "10000000-0000-4000-8000-000000000303",
+          "base_version": 0,
+          "result": {
+            "type": "candidate",
+            "text": "Maya asks Leo to check the signal as the lights return; the drive remains locked away."
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000103",
+            "submission_id": "10000000-0000-4000-8000-000000000303",
+            "status": "recorded",
+            "result_id": "10000000-0000-4000-8000-000000000040"
+          }
+        }
+      }
+    },
+    {
+      "stage_key": "review:1",
+      "claim": {
+        "method": "POST",
+        "path": "/v2/tasks/claim",
+        "request": {
+          "worker_id": "worker-character",
+          "workflow": "three-role-v2",
+          "capabilities": [
+            "review:candidate"
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "workflow": "three-role-v2",
+            "round_id": "10000000-0000-4000-8000-000000000002",
+            "story_id": "10000000-0000-4000-8000-000000000001",
+            "base_version": 0,
+            "round_deadline": "2026-12-03T12:15:00Z",
+            "story_context": {
+              "text": "Maya and Leo enter the station.",
+              "facts": [
+                "The drive is in a locked cabinet."
+              ]
+            },
+            "instructions": "Continue consistently with the story and facts.",
+            "task_id": "10000000-0000-4000-8000-000000000104",
+            "stage_key": "review:1",
+            "attempt": 1,
+            "required_capability": "review:candidate",
+            "lease_id": "10000000-0000-4000-8000-000000000204",
+            "lease_expires_at": "2026-12-03T12:05:00Z",
+            "input": {
+              "candidate": {
+                "candidate_id": "10000000-0000-4000-8000-000000000040",
+                "author_worker_id": "worker-plot",
+                "parent_candidate_id": null,
+                "feedback_review_id": null,
+                "contribution_ids": [
+                  "10000000-0000-4000-8000-000000000030",
+                  "10000000-0000-4000-8000-000000000031",
+                  "10000000-0000-4000-8000-000000000032"
+                ],
+                "text": "Maya asks Leo to check the signal as the lights return; the drive remains locked away."
+              },
+              "contributions": [
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000030",
+                  "role": "plot",
+                  "author_worker_id": "worker-plot",
+                  "text": "The station lights return."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000031",
+                  "role": "character_dialogue",
+                  "author_worker_id": "worker-character",
+                  "text": "Maya asks Leo to check the signal."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000032",
+                  "role": "continuity",
+                  "author_worker_id": "worker-continuity",
+                  "text": "The drive remains in the locked cabinet."
+                }
+              ]
+            }
+          }
+        }
+      },
+      "generation_start": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000104/generation-start",
+        "request": {
+          "worker_id": "worker-character",
+          "lease_id": "10000000-0000-4000-8000-000000000204"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000104",
+            "lease_id": "10000000-0000-4000-8000-000000000204",
+            "dispatch_granted": true
+          }
+        }
+      },
+      "submission": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000104/result",
+        "request": {
+          "worker_id": "worker-character",
+          "lease_id": "10000000-0000-4000-8000-000000000204",
+          "submission_id": "10000000-0000-4000-8000-000000000304",
+          "base_version": 0,
+          "result": {
+            "type": "review",
+            "candidate_id": "10000000-0000-4000-8000-000000000040",
+            "decision": "reject",
+            "reason": "Make the sequence of actions clearer."
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000104",
+            "submission_id": "10000000-0000-4000-8000-000000000304",
+            "status": "recorded",
+            "result_id": "10000000-0000-4000-8000-000000000050"
+          }
+        }
+      }
+    },
+    {
+      "stage_key": "revision:1",
+      "claim": {
+        "method": "POST",
+        "path": "/v2/tasks/claim",
+        "request": {
+          "worker_id": "worker-character",
+          "workflow": "three-role-v2",
+          "capabilities": [
+            "synthesize"
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "workflow": "three-role-v2",
+            "round_id": "10000000-0000-4000-8000-000000000002",
+            "story_id": "10000000-0000-4000-8000-000000000001",
+            "base_version": 0,
+            "round_deadline": "2026-12-03T12:15:00Z",
+            "story_context": {
+              "text": "Maya and Leo enter the station.",
+              "facts": [
+                "The drive is in a locked cabinet."
+              ]
+            },
+            "instructions": "Continue consistently with the story and facts.",
+            "task_id": "10000000-0000-4000-8000-000000000105",
+            "stage_key": "revision:1",
+            "attempt": 1,
+            "required_capability": "synthesize",
+            "lease_id": "10000000-0000-4000-8000-000000000205",
+            "lease_expires_at": "2026-12-03T12:05:00Z",
+            "input": {
+              "candidate": {
+                "candidate_id": "10000000-0000-4000-8000-000000000040",
+                "author_worker_id": "worker-plot",
+                "parent_candidate_id": null,
+                "feedback_review_id": null,
+                "contribution_ids": [
+                  "10000000-0000-4000-8000-000000000030",
+                  "10000000-0000-4000-8000-000000000031",
+                  "10000000-0000-4000-8000-000000000032"
+                ],
+                "text": "Maya asks Leo to check the signal as the lights return; the drive remains locked away."
+              },
+              "feedback": {
+                "review_id": "10000000-0000-4000-8000-000000000050",
+                "candidate_id": "10000000-0000-4000-8000-000000000040",
+                "reviewer_worker_id": "worker-character",
+                "decision": "reject",
+                "reason": "Make the sequence of actions clearer.",
+                "reviewer_contribution_roles": [
+                  "character_dialogue"
+                ]
+              },
+              "contributions": [
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000030",
+                  "role": "plot",
+                  "author_worker_id": "worker-plot",
+                  "text": "The station lights return."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000031",
+                  "role": "character_dialogue",
+                  "author_worker_id": "worker-character",
+                  "text": "Maya asks Leo to check the signal."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000032",
+                  "role": "continuity",
+                  "author_worker_id": "worker-continuity",
+                  "text": "The drive remains in the locked cabinet."
+                }
+              ]
+            }
+          }
+        }
+      },
+      "generation_start": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000105/generation-start",
+        "request": {
+          "worker_id": "worker-character",
+          "lease_id": "10000000-0000-4000-8000-000000000205"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000105",
+            "lease_id": "10000000-0000-4000-8000-000000000205",
+            "dispatch_granted": true
+          }
+        }
+      },
+      "submission": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000105/result",
+        "request": {
+          "worker_id": "worker-character",
+          "lease_id": "10000000-0000-4000-8000-000000000205",
+          "submission_id": "10000000-0000-4000-8000-000000000305",
+          "base_version": 0,
+          "result": {
+            "type": "candidate",
+            "parent_candidate_id": "10000000-0000-4000-8000-000000000040",
+            "feedback_review_id": "10000000-0000-4000-8000-000000000050",
+            "text": "As the lights return, Maya asks Leo to check the signal before they approach the locked cabinet."
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000105",
+            "submission_id": "10000000-0000-4000-8000-000000000305",
+            "status": "recorded",
+            "result_id": "10000000-0000-4000-8000-000000000041"
+          }
+        }
+      }
+    },
+    {
+      "stage_key": "review:2",
+      "claim": {
+        "method": "POST",
+        "path": "/v2/tasks/claim",
+        "request": {
+          "worker_id": "worker-continuity",
+          "workflow": "three-role-v2",
+          "capabilities": [
+            "review:candidate"
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "workflow": "three-role-v2",
+            "round_id": "10000000-0000-4000-8000-000000000002",
+            "story_id": "10000000-0000-4000-8000-000000000001",
+            "base_version": 0,
+            "round_deadline": "2026-12-03T12:15:00Z",
+            "story_context": {
+              "text": "Maya and Leo enter the station.",
+              "facts": [
+                "The drive is in a locked cabinet."
+              ]
+            },
+            "instructions": "Continue consistently with the story and facts.",
+            "task_id": "10000000-0000-4000-8000-000000000106",
+            "stage_key": "review:2",
+            "attempt": 1,
+            "required_capability": "review:candidate",
+            "lease_id": "10000000-0000-4000-8000-000000000206",
+            "lease_expires_at": "2026-12-03T12:05:00Z",
+            "input": {
+              "candidate": {
+                "candidate_id": "10000000-0000-4000-8000-000000000041",
+                "author_worker_id": "worker-character",
+                "parent_candidate_id": "10000000-0000-4000-8000-000000000040",
+                "feedback_review_id": "10000000-0000-4000-8000-000000000050",
+                "contribution_ids": [
+                  "10000000-0000-4000-8000-000000000030",
+                  "10000000-0000-4000-8000-000000000031",
+                  "10000000-0000-4000-8000-000000000032"
+                ],
+                "text": "As the lights return, Maya asks Leo to check the signal before they approach the locked cabinet."
+              },
+              "contributions": [
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000030",
+                  "role": "plot",
+                  "author_worker_id": "worker-plot",
+                  "text": "The station lights return."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000031",
+                  "role": "character_dialogue",
+                  "author_worker_id": "worker-character",
+                  "text": "Maya asks Leo to check the signal."
+                },
+                {
+                  "contribution_id": "10000000-0000-4000-8000-000000000032",
+                  "role": "continuity",
+                  "author_worker_id": "worker-continuity",
+                  "text": "The drive remains in the locked cabinet."
+                }
+              ]
+            }
+          }
+        }
+      },
+      "generation_start": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000106/generation-start",
+        "request": {
+          "worker_id": "worker-continuity",
+          "lease_id": "10000000-0000-4000-8000-000000000206"
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000106",
+            "lease_id": "10000000-0000-4000-8000-000000000206",
+            "dispatch_granted": true
+          }
+        }
+      },
+      "submission": {
+        "method": "POST",
+        "path": "/v2/tasks/10000000-0000-4000-8000-000000000106/result",
+        "request": {
+          "worker_id": "worker-continuity",
+          "lease_id": "10000000-0000-4000-8000-000000000206",
+          "submission_id": "10000000-0000-4000-8000-000000000306",
+          "base_version": 0,
+          "result": {
+            "type": "review",
+            "candidate_id": "10000000-0000-4000-8000-000000000041",
+            "decision": "approve",
+            "reason": "The sequence is clear and preserves the facts."
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "task_id": "10000000-0000-4000-8000-000000000106",
+            "submission_id": "10000000-0000-4000-8000-000000000306",
+            "status": "recorded",
+            "result_id": "10000000-0000-4000-8000-000000000051"
+          }
+        }
+      }
+    }
+  ],
+  "edge_cases": [
+    {
+      "case": "wrong_role_or_version_claim",
+      "request": {
+        "worker_id": "worker-plot",
+        "workflow": "three-role-v2",
+        "capabilities": [
+          "contribute:plot"
+        ]
+      },
+      "eligible_pending": "contribution:continuity only",
+      "response": {
+        "status": 204,
+        "body": null
+      }
+    },
+    {
+      "case": "repeated_generation_start_after_restart",
+      "request": {
+        "worker_id": "worker-plot",
+        "lease_id": "10000000-0000-4000-8000-000000000200"
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "generation_already_started",
+            "message": "Generation was already started for this lease."
+          }
+        }
+      }
+    },
+    {
+      "case": "exact_result_replay_after_terminal_or_expiry",
+      "request": {
+        "worker_id": "worker-plot",
+        "lease_id": "10000000-0000-4000-8000-000000000200",
+        "submission_id": "10000000-0000-4000-8000-000000000300",
+        "base_version": 0,
+        "result": {
+          "type": "contribution",
+          "role": "plot",
+          "text": "The station lights return."
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "10000000-0000-4000-8000-000000000100",
+          "submission_id": "10000000-0000-4000-8000-000000000300",
+          "status": "recorded",
+          "result_id": "10000000-0000-4000-8000-000000000030"
+        }
+      }
+    },
+    {
+      "case": "changed_result_same_submission_id",
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "submission_conflict",
+            "message": "Submission ID conflicts with an existing result."
+          }
+        }
+      }
+    },
+    {
+      "case": "second_lease_live",
+      "attempt": 2,
+      "lease_expires_at": "2026-12-03T12:10:00Z",
+      "server_time": "2026-12-03T12:09:59Z",
+      "outcome": "active; eligible result may still be submitted"
+    },
+    {
+      "case": "second_lease_expired",
+      "attempt": 2,
+      "lease_expires_at": "2026-12-03T12:10:00Z",
+      "server_time": "2026-12-03T12:10:00Z",
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "lease_expired",
+            "message": "Lease expired."
+          }
+        }
+      },
+      "outcome": "fail round after expiry if no recorded result"
+    },
+    {
+      "case": "deadline_elapsed_new_result",
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "round_expired",
+            "message": "Round deadline elapsed."
+          }
+        }
+      }
+    },
+    {
+      "case": "wrong_candidate_author_review_claim",
+      "candidate_author": "worker-character",
+      "claiming_worker": "worker-character",
+      "response": {
+        "status": 204,
+        "body": null
+      }
+    },
+    {
+      "case": "stale_new_result",
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "stale_version",
+            "message": "Story advanced; discard this task result.",
+            "current_version": 1
+          }
+        }
+      }
+    },
+    {
+      "case": "concurrent_coordinator_commit",
+      "approved_candidate_id": "10000000-0000-4000-8000-000000000041",
+      "initial_version": 0,
+      "expected_final_version": 1,
+      "expected_history_rows_for_round": 1,
+      "expected_round_status": "completed"
+    },
+    {
+      "case": "v1_worker_on_v2_only_work",
+      "method": "POST",
+      "path": "/v1/tasks/claim",
+      "request": {
+        "worker_id": "worker-plot",
+        "capabilities": [
+          "propose"
+        ]
+      },
+      "response": {
+        "status": 204,
+        "body": null
+      }
+    },
+    {
+      "case": "opposite_version_claim_with_active_lease",
+      "precondition": "worker-plot has active v1 lease",
+      "method": "POST",
+      "path": "/v2/tasks/claim",
+      "request": {
+        "worker_id": "worker-plot",
+        "workflow": "three-role-v2",
+        "capabilities": [
+          "contribute:plot"
+        ]
+      },
+      "response": {
+        "status": 204,
+        "body": null
+      },
+      "outcome": "existing v1 lease retained; no v2 attempt consumed"
+    },
+    {
+      "case": "ambiguous_start_response",
+      "request": {
+        "worker_id": "worker-plot",
+        "lease_id": "10000000-0000-4000-8000-000000000200"
+      },
+      "observed_response": "transport timeout",
+      "outcome": "no model dispatch; replay saved result if any or wait for lease expiry; even a later 200 does not grant this worker permission"
+    },
+    {
+      "case": "result_without_consumed_start",
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "generation_not_started",
+            "message": "Generation has not been started for this lease."
+          }
+        }
+      }
+    },
+    {
+      "case": "restart_with_saved_result_before_submit",
+      "request": {
+        "worker_id": "worker-plot",
+        "lease_id": "10000000-0000-4000-8000-000000000200",
+        "submission_id": "10000000-0000-4000-8000-000000000300",
+        "base_version": 0,
+        "result": {
+          "type": "contribution",
+          "role": "plot",
+          "text": "The station lights return."
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "10000000-0000-4000-8000-000000000100",
+          "submission_id": "10000000-0000-4000-8000-000000000300",
+          "status": "recorded",
+          "result_id": "10000000-0000-4000-8000-000000000030"
+        }
+      },
+      "outcome": "replay exact saved result without another generation start or model dispatch"
+    },
+    {
+      "case": "second_review_rejects",
+      "candidate_id": "10000000-0000-4000-8000-000000000041",
+      "decision": "reject",
+      "outcome": "rejected; no third candidate or canonical append"
+    },
+    {
+      "case": "repeated_audit_stage_attempt_keys",
+      "events": [
+        {
+          "round_id": "10000000-0000-4000-8000-000000000002",
+          "stage_key": "contribution:plot",
+          "attempt": 1,
+          "kind": "generation_started"
+        },
+        {
+          "round_id": "10000000-0000-4000-8000-000000000002",
+          "stage_key": "contribution:plot",
+          "attempt": 2,
+          "kind": "generation_started"
+        }
+      ],
+      "outcome": "distinct durable event identities"
+    }
+  ]
+}
