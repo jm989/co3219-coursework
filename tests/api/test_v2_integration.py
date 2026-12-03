@@ -1,6 +1,7 @@
 """Approved v2 contract exercised over real HTTP and disposable PostgreSQL."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -249,7 +250,7 @@ def test_migration_replay_preserves_v1_and_runtime_grants(client, admin, postgre
     story = client.post('/api/stories', json={'title': 'legacy', 'content': 'Before migration replay.', 'facts': []}).json()
     prior = admin.execute('SELECT id, version, content, facts FROM storytelling.stories WHERE id=%s', (story['id'],)).fetchone()
     migration = ROOT / 'migrations/005_three_role_v2.sql'
-    pg_bin = Path('/opt/homebrew/opt/postgresql@17/bin')
+    pg_bin = Path(os.environ.get('POSTGRES_BIN', '/opt/homebrew/opt/postgresql@17/bin'))
     for _ in range(2):
         subprocess.run([str(pg_bin / 'psql'), '-X', '-v', 'ON_ERROR_STOP=1', '-f', str(migration)],
                        env=postgres['env'] | {'PGUSER': postgres['admin']['user'], 'PGPASSWORD': ''},
