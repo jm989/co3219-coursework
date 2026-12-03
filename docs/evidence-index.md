@@ -4,7 +4,7 @@ Snapshot of repository evidence at `d992ce7` (3 December 2026). The [setup log](
 
 | Evidence | Setting and observation | Limit |
 | --- | --- | --- |
-| [Synthetic round](evidence/2026-12-02/local-synthetic-round.json) | Disposable local database and fixture coordinator; one completed version and five audit events. The JSON records the test command. | Fixed responses; no deployed worker or real model. |
+| [Synthetic round](evidence/2026-12-02/local-synthetic-round.json) | Disposable local database, API and coordinator with fixed-response fixture workers; one completed version and five audit events. The JSON records the test command. | Fixed responses; no deployed worker or real model. |
 | [Container check](evidence/2026-12-03/local-container-check.json), [round](evidence/2026-12-03/local-container-round.json) | Local API/coordinator and PostgreSQL containers; fixed-response round completed at version 1. | Local isolated network and fixture responses; not a shared deployment. |
 | [Restore rehearsal](evidence/2026-12-03/copied-backup-restore-check.json) | Copied backup restored and migrations rehearsed locally; source checksum was supplied by Jayden. | No comparison with later live data; does not establish recovery of a later application state. |
 | [Backend identity](evidence/2026-12-03/deployed-backend-identity.json) | Jayden reported pod/Service results; local archive manifest/config relationship independently checked. | Reported deployed output and local archive inspection have different provenance. |
