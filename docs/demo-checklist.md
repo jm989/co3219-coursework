@@ -4,9 +4,9 @@ Prepared for issue [#21](https://github.com/jm989/co3219-coursework/issues/21); 
 
 ## Prerequisites
 
-- [ ] Confirm cloud3 image receipt, checksum, import and handover with Siji; confirm the shared operator window before applying any manifests. Follow the [worker pilot runbook](../k8s/worker/README.md).
-- [ ] Verify the real deployed proposal/review round and its durable commit under [#17](https://github.com/jm989/co3219-coursework/issues/17); distinguish a readiness response and version-zero story from a completed model round.
-- [ ] Agree the scenario and evidence collection for recovery and scaling under [#18](https://github.com/jm989/co3219-coursework/issues/18) and [#19](https://github.com/jm989/co3219-coursework/issues/19). Complete [#20](https://github.com/jm989/co3219-coursework/issues/20) as applicable. If unavailable, state the missing evidence.
+- [ ] For a v2 demo, confirm both backend components are upgraded, the worker image is verified on both target nodes, and all three role workers are Ready. Follow the [worker rollout runbook](../k8s/worker/README.md) in the named window.
+- [ ] Keep the verified [v1 proposal, review and durable commit](evidence/2026-12-03/first-live-round-summary.json) available as recorded evidence. Verify the workflow and outcome of whichever round the demo shows.
+- [ ] Use the [v2 narrative evaluation runbook](narrative-evaluation.md) for #20. Agree scenarios and evidence collection for [recovery #18](https://github.com/jm989/co3219-coursework/issues/18) and [scaling #19](https://github.com/jm989/co3219-coursework/issues/19). Report any missing evidence.
 - [ ] Confirm which interface is connected to the persistent backend. The local prototype at port 8080 was process-backed; its observed demo state does not establish persistent integration.
 
 ## Prepared read-only placement checks

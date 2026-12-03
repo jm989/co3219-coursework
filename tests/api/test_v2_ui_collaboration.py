@@ -5,7 +5,6 @@ import socket
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
-import pytest
 import uvicorn
 
 from test_v2_polling_worker import STAGES, tick
@@ -38,9 +37,17 @@ def test_browser_round_revision_and_new_observer(client, admin, postgres, tmp_pa
             playwright.expect(second.locator("#version")).to_have_text("· v0")
             first.locator("#prompt").fill("Find the drive.")
             second.locator("#prompt").fill("Find another route.")
-            first.get_by_role("button", name="Send request").click()
+            def round_submission(response):
+                return response.request.method == "POST" and urlsplit(response.url).path.endswith("/rounds")
+
+            with first.expect_response(round_submission) as accepted:
+                first.get_by_role("button", name="Send request").click()
+            assert accepted.value.status == 202
             playwright.expect(first.locator("#status")).to_contain_text("Request recorded")
-            second.get_by_role("button", name="Send request").click()
+            with second.expect_response(round_submission) as busy:
+                second.get_by_role("button", name="Send request").click()
+            assert busy.value.status == 409
+            assert busy.value.json()["error"]["code"] == "story_busy"
             playwright.expect(second.locator("#status")).to_contain_text("active")
             row = admin.execute("SELECT id FROM storytelling.rounds WHERE story_id=%s", (story_id,)).fetchall()
             assert len(row) == 1
@@ -70,11 +77,14 @@ def test_browser_round_revision_and_new_observer(client, admin, postgres, tmp_pa
             assert admin.execute("SELECT count(*) FROM storytelling.story_versions WHERE round_id=%s", (round_id,)).fetchone()[0] == 1
             newcomer = browser.new_page()
             newcomer.goto(url)
-            playwright.expect(newcomer.locator("#version")).to_have_text("· v1")
             corrected = STAGES[5]["submission"]["request"]["result"]["text"]
             rejected = STAGES[3]["submission"]["request"]["result"]["text"]
-            playwright.expect(newcomer.locator("#prose")).to_contain_text(corrected)
-            assert rejected not in newcomer.locator("#prose").inner_text()
+            canonical = client.get(f"/api/stories/{story_id}").json()
+            assert canonical["version"] == 1
+            assert corrected in canonical["content"] and rejected not in canonical["content"]
+            for page in (first, second, newcomer):
+                playwright.expect(page.locator("#version")).to_have_text("· v1")
+                playwright.expect(page.locator("#prose")).to_have_text(canonical["content"])
             browser.close()
     finally:
         server.should_exit = True
