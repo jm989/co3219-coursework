@@ -1,4 +1,4 @@
-"""Start the continuity worker from the command line."""
+"""Start a storytelling worker from the command line."""
 
 import argparse
 import json
@@ -38,7 +38,7 @@ def generate_with_deadline(ollama: Ollama, prompt: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the CO3219 continuity worker.")
+    parser = argparse.ArgumentParser(description="Run a CO3219 storytelling worker.")
     parser.add_argument("--check-ollama", action="store_true",
                         help="generate one sample proposal without connecting to the Story API")
     args = parser.parse_args(argv)

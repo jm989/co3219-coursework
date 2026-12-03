@@ -76,7 +76,8 @@ A filesystem must support exclusive advisory locks, atomic replacement,
 file and directory fsync, and durable writes for this guarantee. The state
 directory must remain writable and survive container restarts for the same
 worker identity. An appropriately configured pod-local volume can meet that
-minimum but will not survive pod replacement. The current deployed v1 manifest
+minimum but will not survive pod replacement. The image runs as UID 10001, so
+the mounted directory must be writable by UID 10001. The current deployed v1 manifest
 does not configure the required v2 state volume. Before a v2 rollout, coordinate
 a named cluster operator, stop older scalers, upgrade both the API and
 coordinator, and leave scaling disabled pending compatible support.
@@ -100,12 +101,13 @@ for each running worker process. Start the worker from the repository root.
 python3 -B -m worker
 ```
 
-The worker discards a submission after HTTP 409 and resumes polling. A model
-error or a result failure after the configured retries exits the process with
-an error. A response capped by Ollama's output token limit is a model error
-even if it contains valid JSON. If a result acknowledgement is lost, the worker
-retries the same submission body without rerunning generation. The API can
-reassign the task when its lease expires.
+In v1, the worker discards a submission after HTTP 409 and resumes polling.
+A model error or result failure after the configured v1 retries exits the
+process with an error. A response capped by Ollama's output token limit is a
+model error even if it contains valid JSON. If a result acknowledgement is
+lost, v1 retries the same submission body without rerunning generation. In v2,
+restart replays the saved result. The API can reassign a task when its lease
+expires.
 
 ## Build for cloud3
 
