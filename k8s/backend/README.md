@@ -18,6 +18,21 @@ workflow would require explicit image/pull-policy changes. PostgreSQL/PVC and
 existing admin credentials are preserved. No namespace/PVC/Ingress/NodePort is
 created by these files. Only one operator applies shared changes at a time.
 
+## V2 rollout prerequisites — not yet deployed
+
+Before migration 005 or enabling v2, coordinate one operator and stop every
+older worker scaler; keep it stopped. Older scaler images cannot see v2 tasks
+and can downscale active workers. The updated scaler blocks writes when the v2
+schema exists, but cannot protect an older running binary. V2-aware scaling
+requires separate implementation and review; issue #19 remains open.
+
+After the migration and before allowing any v2 round creation, upgrade **both**
+the API and coordinator to the reviewed v2-capable image and verify their
+running image identities and readiness. An older coordinator can incorrectly
+process v2 rounds. Keep v2 submissions disabled until both components are
+confirmed upgraded. These are rollout prerequisites, not evidence that the
+migration, deployment or an operator window has occurred.
+
 ## Build host — reviewed repository checkout
 
 Check the checkout is clean and at the peer-reviewed commit. Build tools can run

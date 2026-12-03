@@ -42,7 +42,7 @@ def test_migration_provisions_missing_password_and_replays_without_rotation(post
         assert wrong.returncode!=0
         assert "unmatched-fixture-secret" not in wrong.stdout+wrong.stderr
         assert admin.execute("SELECT rolpassword FROM pg_authid WHERE rolname='story_app'").fetchone()[0]==digest
-        assert admin.execute("SELECT count(*) FROM storytelling.schema_migrations").fetchone()[0]==4
+        assert admin.execute("SELECT count(*) FROM storytelling.schema_migrations").fetchone()[0]==len(list((ROOT/"migrations").glob("[0-9]*.sql")))
     finally:
         admin.execute(sql.SQL("ALTER ROLE story_app PASSWORD {} ").format(sql.Literal(password)))
 
