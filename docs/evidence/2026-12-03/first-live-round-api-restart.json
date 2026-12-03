@@ -19,7 +19,7 @@
     "immediate_state": "both 0/1 Error, one restart each",
     "previous_logs": "both ERROR <urlopen error timed out>",
     "recovered_state": "both 1/1 Running, two restarts each in the same pods",
-    "no_new_generation_after_restart_verified": true
+    "new_generation_after_restart_verified": false
   },
   "post_restart_result": {
     "story_id": "d0254b6b-8b82-49ee-8d35-fe0ec5eab961",
