@@ -1,0 +1,11 @@
+{
+  "source_commit": "6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+  "base_image": "python:3.14-slim@sha256:4106fd2b23bc61f5822ee27318c96fd6f1c0696c79ef0f5e2bcc9034bf159e59",
+  "image_tag": "co3219-story-api:git-6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+  "archive_sha256": "dc6ae2208f8b719cc9e30e75e9fd39a7a557816b7a01d432ce48a02ed57aa09e",
+  "archive_bytes": 54065152,
+  "archive_config_digest": "sha256:2f91af84738b980963794d37e60f8c64440a27fcab0fb6a271b7e7e4cce3c40e",
+  "os": "linux",
+  "architecture": "arm64",
+  "scope": "local build/export only; not imported or deployed"
+}

@@ -1,0 +1,39 @@
+{
+  "validation_checkout_commit": "6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+  "image_tag": "co3219-story-api:git-6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+  "image_id": "sha256:614e512311d490bb7fb1d47aab2d85cd9b6c8947befba54757e895009eb99ea9",
+  "os": "linux",
+  "architecture": "arm64",
+  "configured_user": "10001:10001",
+  "observed_uid": 10001,
+  "runtime_database_user": "story_app",
+  "health": {
+    "status": "ok"
+  },
+  "ready": {
+    "status": "ready"
+  },
+  "postgres_image_id": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+  "migration_count": 5,
+  "migration_replayed": true,
+  "pre_migration_sentinel_preserved": true,
+  "readonly_root": true,
+  "dropped_capabilities": "ALL",
+  "api_host_binding": "127.0.0.1",
+  "rounds": [
+    {
+      "round_id": "bc9aceb5-adbf-48e6-bfda-e60054c7948d",
+      "status": "completed",
+      "version": 1,
+      "commit_history_rows": 1
+    },
+    {
+      "round_id": "ec0db18a-8cea-4b83-857f-d70aa9d079fd",
+      "status": "rejected",
+      "version": 0,
+      "commit_history_rows": 0
+    }
+  ],
+  "one_shot_start_denial_verified": true,
+  "scope": "isolated local ARM64 backend containers; fixed protocol submissions; no worker container, Ollama or K3s"
+}
