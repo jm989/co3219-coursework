@@ -219,6 +219,13 @@ class V2TaskApi:
                 or result.get("task_id") != task_id
                 or result.get("submission_id") != payload["submission_id"]):
             raise ValueError("Invalid result acknowledgement")
+        try:
+            result_id = result["result_id"]
+            if not isinstance(result_id, str):
+                raise ValueError("Result ID must be a UUID string")
+            UUID(result_id)
+        except (KeyError, ValueError, AttributeError) as error:
+            raise ValueError("Invalid result acknowledgement") from error
         return result
 
 
