@@ -122,6 +122,12 @@ class V2State:
     def _validate_record(self):
         status = self.data["status"]
         task = self.data.get("task")
+        if status == "claiming":
+            origin = self.data.get("claim_from")
+            if origin not in {"idle", "intent"} or (origin == "idle") != (task is None):
+                raise ValueError("Worker claim provenance is invalid")
+        elif "claim_from" in self.data:
+            raise ValueError("Worker claim provenance is unexpected")
         if status in {"intent", "result"} and not isinstance(task, dict):
             raise ValueError("Worker intent is missing its task")
         if task is not None:
@@ -343,11 +349,14 @@ def process_next_task(api, state, generate):
 
     previous_status = state.data["status"]
     previous_task = state.data.get("task")
+    if previous_status != "claiming":
+        state.data["claim_from"] = previous_status
     state.data["status"] = "claiming"
     state.save()
     task = api.claim()
     if task is None:
         state.data.pop("task", None)
+        state.data.pop("claim_from")
         state.data["status"] = "idle"
         state.save()
         return False
@@ -355,10 +364,12 @@ def process_next_task(api, state, generate):
     if previous_status in {"claiming", "intent"} and previous_task is not None and (
         task["task_id"], task["lease_id"]
     ) == (previous_task["task_id"], previous_task["lease_id"]):
+        state.data.pop("claim_from")
         state.data["status"] = "intent"
         state.save()
         return False
     state.data["task"] = task
+    state.data.pop("claim_from")
     state.data["status"] = "intent"
     state.save()
     api.start(task)

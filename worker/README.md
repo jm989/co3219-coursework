@@ -59,7 +59,11 @@ configuration across container restarts. A fresh or lost directory creates a
 different server identity, so it cannot reclaim an older identity's lease.
 A replacement pod needs its own state directory and pod-specific `WORKER_ID`.
 Losing the state directory also loses unsent results, so the old lease must
-expire. Do not share an identity or state volume with another worker.
+expire. An initialization marker detects a missing state file and the worker
+fails closed. A crash between writing the marker and the first state file also
+fails closed. Recovery requires a fresh state directory and a new server identity;
+the generated identity in a fresh directory provides this. Do not share an
+identity or state volume with another worker.
 
 Before each claim the worker persists a claim marker while retaining the most
 recent generation intent. After an interrupted claim, a returned lease can be
