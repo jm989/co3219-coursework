@@ -7,11 +7,11 @@ The system is designed to run the storytelling application on K3s across `cloud1
 - `k8s/postgres.yaml` defines the PostgreSQL StatefulSet and internal Services. The existing deployment on `cloud1` passed a pod replacement persistence test.
 - Story/round and leased-task APIs are approved and merged through PRs #25/#27.
 - The [durable coordinator and synthetic round runner](story_api/README.md) are locally tested, independently reviewed and merged through PR #28.
-- Backend deployment preparation is independently reviewed and merged through PR #29. Actual ARM64 build, shared application deployment and the first real cross-node story round remain pending.
+- Backend packaging was reviewed through PR #29. The Linux ARM64 image is built and imported on cloud1; guided live terminal evidence confirms four migrations, restricted login, API/coordinator rollout, private readiness and PostgreSQL-backed story creation/readback. Evidence and limits are in the setup log. The first real cross-node model round remains pending.
 
 On `jayden/story-api`, `migrations/001_initial.sql` provides a transactional,
 replay-safe first schema for stories, versions, rounds, leases and agent results.
-Local HTTP tests exercise the schema through the persistent API; shared deployment is pending. The worker/story baseline was approved through PRs #25/#27; see its recorded
+Local HTTP tests exercise the schema through the persistent API; guided shared deployment and an initial story persistence check passed on 3 December. The worker/story baseline was approved through PRs #25/#27; see its recorded
 revision and remaining coordinator/role/deployment limits.
 
 ## Local migration tests
@@ -78,11 +78,11 @@ The final command securely prompts for the new runtime password locally. Run it
 only for initial provisioning or explicitly coordinated rotation; the bootstrap
 itself never sets, prints or changes a password. Do not use the existing admin
 password for the runtime role. In K3s, retain existing `postgres-credentials`
-key `POSTGRES_PASSWORD` for admin/migration setup. Proposed API Secret name is
+key `POSTGRES_PASSWORD` for admin/migration setup. The API Secret name is
 `story-api-database`, key `PGPASSWORD` for the separate `story_app` credential.
 Nonsecret runtime settings: `PGHOST=postgres.storytelling.svc.cluster.local`,
 `PGPORT=5432`, `PGDATABASE=storytelling`, `PGUSER=story_app`.
-The Secret is not created by this PR; wiring belongs to deployment issue #15.
+Jayden created and wired this runtime Secret during the coordinated cloud1 deployment; values remain outside Git. Its creation and actual runtime login checks are recorded in the setup log.
 Readiness must use runtime credentials; it must not fall back to admin/demo mode.
 
 Backup/restore template (PostgreSQL 17 tools, trusted own backup):
@@ -129,8 +129,8 @@ Merged PR #28 adds one durable proposal/review/commit cycle and an isolated fake
 round runner; see [API/coordinator instructions](story_api/README.md). Full
 three-role scheduling and real K3s/model integration remain outstanding.
 
-1. Restore authenticated VM access and obtain a real ARM64 image build using the reviewed packaging.
-2. Coordinate application migration, API/coordinator and worker deployment.
+1. Backend build/migration/rollout and initial story persistence have passed; finish the remaining integrated task-claim/model-network checks under #15/#16.
+2. Coordinate Siji's worker deployment against the private API Service.
 3. Run the first real cross-node round and verify its PostgreSQL version/history.
 
 ## Working together

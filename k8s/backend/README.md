@@ -1,15 +1,18 @@
-# Backend deployment preparation — issue #15
+# Backend deployment runbook — issue #15
 
 Coordinator PR #28 and packaging PR #29 are reviewed and merged. On 3 December,
 Jayden's Mac built reviewed main 7def0f4 as a Linux ARM64 image and passed an
-isolated container proposal/review round against PostgreSQL 17. See the setup log
-and docs/evidence/2026-12-03 for exact image and test evidence. Server validation,
-shared backup/migration and rollout remain pending. Jayden reported successful
-interactive cloud1 access and healthy infrastructure; automated SSH access has
-not been reverified. Local container tests do not establish a shared deployment.
+isolated container proposal/review round against PostgreSQL 17. Guided live
+terminal evidence now confirms backup/copy, four migrations, restricted-role
+login, both Deployments ready on cloud1, private Service readiness and initial
+story persistence. The copied pre-migration backup was independently restored
+and rehearsed locally. See the setup log and docs/evidence/2026-12-03 for exact
+digests, revisions and provenance. Live task claiming, model reachability from
+the deployed application and the real cross-node round remain pending. Automated
+SSH access has not been reverified; Jayden executes shared commands interactively.
 
-The proposed image distribution method is a reviewed tag archived/imported into
-K3s containerd. Agree it with Siji under #15 before the apply window. Runtime
+The initial deployment used a reviewed tag archived/imported into cloud1's
+K3s containerd. Agree changes to this method with Siji before another apply window. Runtime
 imagePullPolicy is Never, preventing an accidental public image pull. A registry
 workflow would require explicit image/pull-policy changes. PostgreSQL/PVC and
 existing admin credentials are preserved. No namespace/PVC/Ingress/NodePort is
