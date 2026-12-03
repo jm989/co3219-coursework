@@ -286,11 +286,16 @@ def case(config, recorder, client, index, stop, verify_db):
         recorder.update(index, **result)
         for attempt in range(1, 4):
             check()
+            result["round_submission_attempts"] = attempt
+            recorder.update(index, **result)
             try:
                 status, receipt = client.request("POST", path, body={"prompt": PROMPT}, key=key,
                                                  index=index, deadline=deadline)
                 break
             except EvaluationError as error:
+                if not isinstance(error, HttpFailure) or transient(error):
+                    result["write_outcome_unknown"] = True
+                    recorder.update(index, **result)
                 if not transient(error) or attempt == 3:
                     raise
                 wait()
@@ -299,6 +304,8 @@ def case(config, recorder, client, index, stop, verify_db):
         recorder.update(index, **result)
         if status != 202:
             raise EvaluationError("unexpected_round_receipt")
+        result["write_outcome_unknown"] = False
+        recorder.update(index, **result)
         stage = "round_polling"
         while True:
             check()
@@ -369,7 +376,7 @@ def case(config, recorder, client, index, stop, verify_db):
         if terminal_at is not None:
             result.update(integrity="failed", integrity_error=code)
         else:
-            unknown = (stage in ("story_creation", "round_submission")
+            unknown = result.get("write_outcome_unknown", False) or (stage in ("story_creation", "round_submission")
                        and (not isinstance(error, HttpFailure) or transient(error)))
             result.update(outcome="request_failed", error_stage=stage, error=code,
                           write_outcome_unknown=unknown)

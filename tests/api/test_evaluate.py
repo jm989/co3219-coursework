@@ -305,3 +305,23 @@ def test_integrity_timeout_retains_observed_completion(config, client, postgres,
     assert result["summary"]["successful_rounds"] == 0
     assert result["cases"][0]["integrity"] == "failed"
     assert result["cases"][0]["integrity_error"] == code
+
+
+def test_ambiguous_first_round_then_permanent_error_preserves_uncertainty(config, admin, monkeypatch, tmp_path):
+    original = ev.Client.request
+    attempts = []
+    def request(self, method, path, **kwargs):
+        if method == "POST" and path.endswith("/rounds"):
+            attempts.append(True)
+            if len(attempts) == 1:
+                original(self, method, path, **kwargs)
+                raise ev.TransportFailure("transport_error")
+            raise ev.HttpFailure(403)
+        return original(self, method, path, **kwargs)
+    monkeypatch.setattr(ev.Client, "request", request)
+    result = ev.evaluate(replace(config, stories=1), tmp_path / "ambiguous-then-denied.json")
+    assert len(attempts) == 2
+    assert result["cases"][0]["write_outcome_unknown"] is True
+    assert result["cases"][0]["round_submission_attempts"] == 2
+    assert result["cases"][0]["error"] == "http_403"
+    assert admin.execute("SELECT count(*) FROM storytelling.rounds").fetchone()[0] == 1
