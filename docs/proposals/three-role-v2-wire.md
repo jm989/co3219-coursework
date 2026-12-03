@@ -64,38 +64,58 @@ expire a still-valid second lease: it remains eligible to submit until its lease
 or round deadline, whichever comes first. At expiry without a result, no further
 lease exists and the coordinator fails the round; at deadline, new work and
 results are rejected. Server clock decides all boundaries (`now >= expiry` is
-expired). A recorded exact submission replay is handled first even after either
+expired). When lease expiry and round deadline have both been reached, return
+`round_expired` for a new start or result, taking priority over `lease_expired`.
+A recorded exact submission replay is handled first even after either
 boundary or a terminal outcome. No stale or late new result can commit.
 
 ## One-shot generation start
 
-Before dispatching a model request, a compliant worker POSTs its task ID,
-worker ID and lease ID to `generation-start`. In one committed transaction the
-server verifies identity, lease, task, deadline and base version, then marks that
-lease's previously unconsumed start as consumed. Only the request that changes
-unconsumed to consumed receives 200 `dispatch_granted: true`; a concurrent or
-later request receives 409 `generation_already_started`, never another grant.
-A database failure before the transaction commits returns 503, but the client
-cannot distinguish it from a lost response after commit. On **any ambiguous
-response**, do not dispatch and do not treat a retry as permission. A retry can
-return 409 or, if the first request did not commit, 200; even that later 200 is
-not permission for a worker that already observed ambiguity. Wait for expiry,
-or replay an already saved result. This may consume a lease without a model
-request and sacrifices availability to preserve the bound. Never call the model
-while holding a DB transaction open.
+Before its first POST to `generation-start`, the worker atomically and durably
+persists a start intent keyed by `(worker_id, task_id, lease_id)`. The state
+volume must survive container restart with the same worker identity. A suitable
+`emptyDir` can provide that minimum across container restarts in one pod; it does
+not survive pod replacement or guarantee node/disk durability. If the
+intent cannot be persisted and verified, do not send the POST or dispatch a
+model request. Intent is written before any network request, even when that
+request might never reach the server. Durable writes for intent and saved result
+must be atomic and crash-safe, including the storage durability guarantees
+needed by the chosen implementation; a partial or uncertain write is not proof
+of safe state and must stop processing that lease.
 
-Upon an unambiguous first 200 the worker dispatches at most one model request,
-with internal model/HTTP retries disabled and timeout at most 180 seconds. Store
-completed result and stable submission ID durably before sending the result;
-after restart replay that exact saved result without another dispatch. If it was
-not saved, wait for lease expiry even if claim replay returns the same lease.
-The pod UID may survive a container restart and is not proof that the process
-retained its state. Result acknowledgements may be retried using identical body
-and submission ID; these replays consume no new lease or model dispatch.
+The worker POSTs its task ID, worker ID and lease ID to `generation-start`. In
+one committed transaction the server verifies identity, round deadline, lease,
+task and base version, then marks the lease's previously unconsumed start as
+consumed. Only the request that changes unconsumed to consumed receives 200
+`dispatch_granted: true`; a concurrent or later request receives 409
+`generation_already_started`, never another grant. Upon an unambiguous first
+200 in the same uninterrupted process, the worker dispatches at most one model
+request, with internal model/HTTP retries disabled and timeout at most 180
+seconds. Any ambiguous response means no dispatch and no start retry for that
+lease, even if the request was undelivered or rolled back and the server still
+has an unconsumed start. Wait for expiry or replay a previously saved result.
+Never call the model while holding a database transaction open.
+
+Atomically persist the completed result and stable submission ID before sending
+it. On container restart with the same worker identity, first replay an exact
+saved result if present. If intent exists without a saved result, send no new
+start POST and make no model request on that lease, even if claim replay returns
+it and server state is unconsumed; wait for expiry. If local state is missing or
+unreadable for a reclaimed lease whose history is uncertain, fail closed and
+wait for expiry. Result acknowledgements may be retried with the identical body
+and ID, including after expiry. A pod UID survives a container restart; a pod
+replacement normally has a new UID and a separate worker identity, and must not
+inherit or impersonate the old identity; the old lease expires under server rules. Namespace stored keys by worker, task
+and lease. Retain intent/result until the lease and result-replay lifecycle is
+resolved; cleanup must never make an active or uncertain lease appear fresh.
+
+A future v2 worker therefore needs a writable state mount with these durability
+properties. The current v1 pilot's read-only root and lack of a state mount do
+not meet this proposed requirement; this document does not change the pilot.
 Server-enforced starts bound grants to 14 (seven tasks × two leases); the actual
-model-call bound additionally relies on compliant workers and adapter retries
-being disabled. A worker that dispatches without a grant or repeats calls violates
-the protocol; the server cannot independently count those calls.
+model-call bound also relies on compliant workers and adapter retries being
+disabled. A worker that dispatches without a grant or repeats calls violates the
+protocol; the server cannot independently count those calls.
 
 ## Results, errors and persistence
 
@@ -120,9 +140,19 @@ and test forward migrations that preserve v1 rows, history and runtime grants;
 no existing history is rewritten. Generation-start consumption, task/lease and
 receipt updates require appropriate atomic uniqueness/locking across processes.
 Persist each candidate's author, parent, feedback review and contribution IDs.
-At commit, one transaction rechecks active round, original story version, exact
-saved candidate, independent approval and lineage; conditionally append once,
-insert a single history row and finish the round. A unique round-to-version
+At commit, one transaction acquires the round and story locks, then reads the
+fresh server clock as the deadline decision instant, after both locks have been
+acquired (for PostgreSQL, `clock_timestamp()`, not transaction-frozen `now()`
+or `transaction_timestamp()`). If `now >= round_deadline`, it
+marks the round failed with `round_expired` and writes no canonical append or
+history, even when approval was recorded before the deadline. Otherwise, under
+the same locks it rechecks active round, original story version, exact saved
+candidate, independent approval and lineage; conditionally append once, insert
+a single history row and finish the round. The post-lock clock check is the
+linearization point for the deadline decision: a transaction checking before the
+deadline may commit after it, while a transaction first checking at or after it
+must fail. Competing coordinators serialize on the locks; no model call occurs
+under them. An exact previously recorded result receipt still replays 200. A unique round-to-version
 constraint and terminal-state check prevent duplicate append across concurrent or
 restarted coordinators. Failure, rejection or staleness leaves that round's
 canonical state unchanged. See the fixture's two-attempt and one-commit cases;
