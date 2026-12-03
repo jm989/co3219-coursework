@@ -1,4 +1,4 @@
-"""Start the continuity worker from the command line."""
+"""Start a storytelling worker from the command line."""
 
 import argparse
 import json
@@ -38,7 +38,7 @@ def generate_with_deadline(ollama: Ollama, prompt: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the CO3219 continuity worker.")
+    parser = argparse.ArgumentParser(description="Run a CO3219 storytelling worker.")
     parser.add_argument("--check-ollama", action="store_true",
                         help="generate one sample proposal without connecting to the Story API")
     args = parser.parse_args(argv)
@@ -56,8 +56,21 @@ def main(argv: list[str] | None = None) -> int:
             story = "Mina waited outside the locked archive. Ivo held its only key."
             print(json.dumps(propose(story, generate), indent=2, ensure_ascii=False))
         else:
-            api = TaskApi(required_env("STORY_API_URL"), required_env("WORKER_ID"))
-            run_worker(api, generate)
+            workflow = environ.get("WORKFLOW", "v1")
+            if workflow == "v1":
+                api = TaskApi(required_env("STORY_API_URL"), required_env("WORKER_ID"))
+                run_worker(api, generate)
+            elif workflow == "three-role-v2":
+                from worker.v2 import V2State, V2TaskApi, run_worker as run_v2_worker
+
+                capabilities = [value.strip() for value in
+                                required_env("WORKER_CAPABILITIES").split(",")]
+                worker_id = required_env("WORKER_ID")
+                api = V2TaskApi(required_env("STORY_API_URL"), worker_id, capabilities)
+                with V2State(required_env("WORKER_STATE_DIR"), worker_id, capabilities) as state:
+                    run_v2_worker(api, state, generate)
+            else:
+                raise ValueError("WORKFLOW must be v1 or three-role-v2")
     except KeyboardInterrupt:
         return 130
     except HTTPError as error:
