@@ -14,7 +14,7 @@
   "local_migrations_applied": 4,
   "bootstrap_applied": true,
   "persistence_row_unchanged_after_migrations": true,
-  "cloud1_checksum_match": "pending user-provided source checksum",
+  "cloud1_checksum_match": "user-reported source checksum matches independently computed Mac checksum",
   "current_live_data_comparison": "not performed",
   "scope": "isolated temporary local Unix-socket PostgreSQL; no TCP listener, cloud1 access or shared migration",
   "temporary_cluster_removed": true
