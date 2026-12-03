@@ -1,10 +1,12 @@
 # Backend deployment preparation — issue #15
 
-These are preparation files. No ARM64 image build, server validation, shared
-migration or rollout has been verified by this branch. Coordinator PR #28 and packaging PR #29 are reviewed and merged; actual build
-and coordinated rollout are still required. The current environment has no
-container builder, and read-only SSH to cloud1 was rejected even with Jayden's
-project key. Retain those limits in the setup log; YAML is not build evidence.
+Coordinator PR #28 and packaging PR #29 are reviewed and merged. On 3 December,
+Jayden's Mac built reviewed main 7def0f4 as a Linux ARM64 image and passed an
+isolated container proposal/review round against PostgreSQL 17. See the setup log
+and docs/evidence/2026-12-03 for exact image and test evidence. Server validation,
+shared backup/migration and rollout remain pending. Jayden reported successful
+interactive cloud1 access and healthy infrastructure; automated SSH access has
+not been reverified. Local container tests do not establish a shared deployment.
 
 The proposed image distribution method is a reviewed tag archived/imported into
 K3s containerd. Agree it with Siji under #15 before the apply window. Runtime
@@ -24,15 +26,17 @@ git status --short --branch
 git rev-parse HEAD
 ```
 
-Choose a unique image tag containing the full reviewed source SHA. With Docker
-Buildx available on the agreed build host:
+Choose a unique image tag containing the full reviewed source SHA. On Jayden's
+Mac, start the saved builder profile first. These commands explicitly select its
+Docker context; another agreed build host must select its own equivalent context:
 
 ```bash
+colima start co3219-build
 source_sha=$(git rev-parse HEAD)
 image="co3219-story-api:git-$source_sha"
-docker buildx build --platform linux/arm64 --load -f story_api/Dockerfile -t "$image" .
-docker image inspect "$image"
-docker save --output co3219-story-api.tar "$image"
+docker --context colima-co3219-build buildx build --platform linux/arm64 --load -f story_api/Dockerfile -t "$image" .
+docker --context colima-co3219-build image inspect "$image"
+docker --context colima-co3219-build save --output co3219-story-api.tar "$image"
 shasum -a 256 co3219-story-api.tar
 ```
 
@@ -40,6 +44,26 @@ Record the full source SHA, base-image digest, application image ID/digest,
 linux/arm64 platform, UID 10001, archive checksum and build command in #15/log.
 For a repeatable base, pass a verified digest using
 `--build-arg PYTHON_IMAGE=python:3.14-slim@sha256:ACTUAL_VERIFIED_DIGEST`.
+
+Jayden's Mac now has Colima, Docker CLI and Buildx. The build-only profile has
+2 CPUs, 2 GiB RAM and a 20 GiB data disk; it runs ARM64 with Apple's virtualization
+framework. It does not run Kubernetes or mount the Mac filesystem. Use its explicit
+Docker context, because setup deliberately preserved the default active context:
+
+```bash
+colima start co3219-build
+docker --context colima-co3219-build buildx build --platform linux/arm64 --load \
+  --provenance=false --build-arg PYTHON_IMAGE=python:3.14-slim@sha256:ACTUAL_VERIFIED_DIGEST \
+  -f story_api/Dockerfile -t "$image" .
+docker --context colima-co3219-build save --output co3219-story-api.tar "$image"
+colima stop co3219-build
+```
+
+The first profile creation used `colima start co3219-build --arch aarch64 --cpus 2
+--memory 2 --disk 20 --vm-type vz --runtime docker --mount none --ssh-config=false
+--activate=false`. Normal subsequent start/stop commands reuse that saved profile.
+Stop after exporting images to release its RAM. It has no login auto-start service.
+
 Runtime dependencies are pinned with hashes in story_api/requirements.lock,
 resolved for Python 3.14/Linux ARM64 with binary wheels only. Resolution was
 verified locally; it is not Linux execution or image-build evidence. Regenerate
