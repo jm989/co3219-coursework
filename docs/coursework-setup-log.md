@@ -830,3 +830,8 @@ User reported fresh cloud1 backup /home/jm989/co3219-private-backups/storytellin
 Restored with PostgreSQL17.12 using --exit-on-error --single-transaction --no-owner --no-privileges into a separate database on a disposable Unix-socket-only cluster, with no TCP listener. Restored counts:4 migration records,3 stories,9 history rows,7 rounds,14 submissions,7 proposals,7 reviews,1 persistence sentinel; active rounds/tasks0. Each canonical story version/content/facts matched its history row. Applied migration005, runtime bootstrap grants and replayed005 against that restored snapshot; migration count5 and all restored canonical story rows remained exactly unchanged. Ownership/ACLs were intentionally excluded from restore; local bootstrap verified grants afterward, not original production credentials.
 
 Sanitised evidence: docs/evidence/2026-12-03/pre-v2-backup-restore.json. Disposable server stopped and temporary restored data removed; original private backup retained. This is a restore/upgrade rehearsal of the copied backup, not a restore or migration of shared PostgreSQL. Next: transfer/checksum backend archive/rendered files, then import and server validation within Jayden's existing operator window.
+
+
+## 2026-12-03 21:35 UTC - Jayden - Backend archive transfer checksum matches
+
+Jayden supplied cloud1 sha256sum for /home/jm989/co3219-backend-6c98fa3/co3219-story-api.tar:dc6ae2208f8b719cc9e30e75e9fd39a7a557816b7a01d432ce48a02ed57aa09e. This matches the locally prepared/reviewed archive checksum from PR63. This is user-reported receiver-side archive integrity evidence; rendered file checksums, K3s image import/identity, server dry-run and migration/rollout remain pending. Jayden's confirmed backend operator window remains active.
