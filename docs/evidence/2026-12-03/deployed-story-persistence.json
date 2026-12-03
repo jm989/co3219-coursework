@@ -1,0 +1,12 @@
+{
+  "recorded_at": "2026-12-03T14:28:32+00:00",
+  "source": "user-provided result of the documented cloud1 coordinator-container smoke script",
+  "api_base_url": "http://story-api.storytelling.svc.cluster.local:8000",
+  "story_id": "6e503bc5-1cf6-4b7e-b1ed-216a9bb5a5c2",
+  "version": 0,
+  "api_readback_matches": true,
+  "database_row_matches": true,
+  "history_rows": 1,
+  "database_access": "runtime credentials supplied to the coordinator pod",
+  "scope": "one labelled story created/read via private API and checked in PostgreSQL; no agent round or model inference"
+}

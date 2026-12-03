@@ -1,0 +1,22 @@
+{
+  "recorded_at": "2026-12-03T14:25:45+00:00",
+  "source_commit": "7def0f48c09c6404eae48973f03b653e3a602c9a",
+  "operator": "Jayden",
+  "cluster_results_source": "user-provided cloud1 terminal output",
+  "api_service_url": "http://story-api.storytelling.svc.cluster.local:8000/ready",
+  "request_origin": "story-coordinator pod on cloud1",
+  "api_ready_status": "ready",
+  "api_database_user": "story_app",
+  "api_pod": "story-api-65b588775d-fxt9c",
+  "coordinator_pod": "story-coordinator-86cfc7f6d7-xb8wn",
+  "api_deployment_revision": "1",
+  "coordinator_deployment_revision": "1",
+  "node": "cloud1",
+  "reported_runtime_image_id": "sha256:a5fc463799ae44d6cc628a61f93da9889725162c028258712c5a101fcd63656f",
+  "local_archive_manifest_digest": "sha256:3c34320a69e18b95aa29a2d05fe7cbaffb8897ec419f1168d5ced5b09163a78d",
+  "local_archive_config_digest": "sha256:a5fc463799ae44d6cc628a61f93da9889725162c028258712c5a101fcd63656f",
+  "archive_relationship_independently_checked": true,
+  "local_archive_platform": "linux/arm64",
+  "local_archive_user": "10001:10001",
+  "scope": "private same-node API readiness and runtime identity; functional story test and real distributed round pending"
+}

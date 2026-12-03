@@ -192,8 +192,10 @@ just before commit to verify rollback and recovery. Migration/security/backup
 tests include event audit preservation. They do not use shared K3s resources.
 
 This is the first proposal/review slice. Full three-role scheduling, synthesis
-and bounded refinement remain separate integration work, as do ARM64 packaging,
-private access control, shared deployment and real-model cross-node evaluation.
+and bounded refinement remain separate integration work, alongside further access
+control and real-model cross-node evaluation. ARM64 build and initial cloud1
+backend deployment passed the guided checks recorded in the setup log; a live
+worker-driven proposal/review round remains pending.
 There is no database/storage/control-plane high-availability claim.
 
 
@@ -202,6 +204,8 @@ There is no database/storage/control-plane high-availability claim.
 Issue #15 preparation is in [k8s/backend/README.md](../k8s/backend/README.md):
 nonroot image recipe, hashed Linux ARM64 dependency lock, private runtime
 Deployments/Service, explicit admin migration Job, nonsecret rendering, preflight,
-backup and data-preserving rollback. Image build, server dry-run and shared
-rollout are not verified by those files. API and coordinator readiness share the
+backup and data-preserving rollback. These files are accompanied by actual local
+build and user-reported live server validation, migration, rollout and private
+story persistence evidence in docs/coursework-setup-log.md. Remaining task/model
+integration checks are tracked under #15/#16/#17. API and coordinator readiness share the
 same runtime-role/schema checks through `python -m story_api.readiness`.
