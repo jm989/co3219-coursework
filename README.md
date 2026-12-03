@@ -8,6 +8,7 @@ The system is designed to run the storytelling application on K3s across `cloud1
 - Story/round and leased-task APIs are approved and merged through PRs #25/#27.
 - The [durable coordinator and synthetic round runner](story_api/README.md) are locally tested, independently reviewed and merged through PR #28.
 - Backend packaging was reviewed through PR #29. The Linux ARM64 image is built and imported on cloud1; guided live terminal evidence confirms four migrations, restricted login, API/coordinator rollout, private readiness and PostgreSQL-backed story creation/readback. Evidence and limits are in the setup log. The first real cross-node model round remains pending.
+- [Bounded worker scaling](k8s/scaler/README.md) is implemented for local verification under #19: durable queue sampling, explicit bounds/cooldown, observe-only default, singleton control and named-target RBAC. Its image build, agreed worker target, shared apply and live measurements remain pending.
 
 On `jayden/story-api`, `migrations/001_initial.sql` provides a transactional,
 replay-safe first schema for stories, versions, rounds, leases and agent results.

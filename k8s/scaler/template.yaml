@@ -1,0 +1,102 @@
+# Template only. Render an explicit built image and an agreed worker Deployment.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: story-worker-scaler
+  namespace: storytelling
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: story-worker-scaler
+  namespace: storytelling
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [UNSET-WORKER-TARGET]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [UNSET-WORKER-TARGET]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: story-worker-scaler
+  namespace: storytelling
+subjects:
+  - kind: ServiceAccount
+    name: story-worker-scaler
+    namespace: storytelling
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: story-worker-scaler
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-worker-scaler
+  namespace: storytelling
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: story-worker-scaler
+  template:
+    metadata:
+      labels:
+        app: story-worker-scaler
+        app.kubernetes.io/part-of: co3219-storytelling
+    spec:
+      serviceAccountName: story-worker-scaler
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: cloud1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: scaler
+          image: co3219-story-api:unbuilt
+          imagePullPolicy: Never
+          command: [python, -m, story_api.scaler]
+          args: [--target, UNSET-WORKER-TARGET]
+          envFrom:
+            - configMapRef:
+                name: story-api-config
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: story-api-database
+                  key: PGPASSWORD
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            exec:
+              command: [python, -m, story_api.readiness]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
