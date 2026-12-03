@@ -80,6 +80,9 @@ def eligible(t, worker):
     return not (t['stage_key'].startswith('review:') and candidate and candidate['author_worker_id']==worker)
 
 
+RELEASED = object()
+
+
 def claim(db, body):
     db.execute('SELECT pg_advisory_xact_lock(321910, hashtext(%s))',(body.worker_id,))
     prior=db.execute("""SELECT t.id,r.story_id,r.workflow FROM storytelling.tasks t JOIN storytelling.rounds r ON r.id=t.round_id WHERE t.worker_id=%s AND t.status='leased'""",(body.worker_id,)).fetchone()
@@ -91,6 +94,7 @@ def claim(db, body):
             JOIN storytelling.rounds r ON r.id=t.round_id WHERE t.id=%s FOR UPDATE OF r,t""",(prior['id'],)).fetchone()
         if old and old['status']=='leased' and old['worker_id']==body.worker_id and old['lease_expires_at']<=clock(db):
             db.execute("UPDATE storytelling.tasks SET status='pending' WHERE id=%s",(prior['id'],))
+            return RELEASED
         return None
     if prior:
         candidate=prior
@@ -142,7 +146,10 @@ def register_v2_routes(app,database):
     @app.post('/v2/tasks/claim')
     def claim_route(body: Claim):
         with database() as db: result=claim(db,body)
-        return Response(status_code=204) if result is None else result
+        if result is RELEASED:
+            # End the first transaction before taking another story lock.
+            with database() as db: result=claim(db,body)
+        return Response(status_code=204) if result is None or result is RELEASED else result
 
     @app.post('/v2/tasks/{task_id}/generation-start')
     def start_route(task_id: UUID, body: Start):
