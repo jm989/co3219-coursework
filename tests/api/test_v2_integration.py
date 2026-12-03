@@ -63,6 +63,7 @@ def stage(client, postgres, rid, index, decision=None):
     task = response.json()
     assert task['stage_key'] == example['stage_key'] and task['round_prompt'] == 'Find the drive.'
     assert task['story_id'] and task['round_id'] == rid and task['base_version'] == 0
+    assert task['story_context'] == {'text': 'At the station.', 'facts': []}
     result = dict(example['submission']['request']['result'])
     if result['type'] == 'review':
         result['candidate_id'] = task['input']['candidate']['candidate_id']
@@ -101,6 +102,8 @@ def test_v2_stage_paths_and_replay(client, admin, postgres, outcome):
         response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
         assert response.status_code == 200 and response.json() == receipt
     assert len(saved) == (5 if outcome == 'initial_approval' else 7)
+    events = admin.execute('SELECT stage_key, attempt, kind FROM storytelling.v2_events WHERE round_id=%s', (rid,)).fetchall()
+    assert events and len(events) == len(set(events))
 
 
 def test_v2_role_version_and_identity_isolation(client, admin, postgres):
