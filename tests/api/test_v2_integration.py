@@ -161,7 +161,7 @@ def test_final_lease_remains_usable_and_receipt_survives_expiry(client, admin, p
     tick(postgres, rid)
     first = claim(client, 'attempt-one', 'contribute:plot').json()
     admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['task_id'],))
-    admin.execute("UPDATE storytelling.task_leases SET expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['lease_id'],))
+    admin.execute("UPDATE storytelling.task_leases SET created_at=clock_timestamp()-interval '301 seconds', expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['lease_id'],))
     second_response = claim(client, 'attempt-two', 'contribute:plot')
     assert second_response.status_code == 200, second_response.text
     second = second_response.json()
@@ -198,7 +198,7 @@ def test_approval_before_deadline_cannot_commit_after_lock_wait(client, admin, p
     for index in range(4):
         stage(client, postgres, rid, index)
     task, body, receipt = stage(client, postgres, rid, 4, 'approve')
-    admin.execute("UPDATE storytelling.rounds SET deadline=clock_timestamp()+interval '4 seconds' WHERE id=%s", (rid,))
+    admin.execute("UPDATE storytelling.rounds SET deadline=clock_timestamp()+interval '2 seconds' WHERE id=%s", (rid,))
     with psycopg.connect(**postgres['admin']) as locker:
         locker.execute('SELECT id FROM storytelling.rounds WHERE id=%s FOR UPDATE', (rid,))
         with ThreadPoolExecutor(max_workers=1) as pool:
