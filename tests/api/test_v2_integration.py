@@ -307,3 +307,22 @@ def test_stale_claimed_task_cannot_record_or_append(client, admin, postgres):
     tick(postgres, rid)
     assert admin.execute('SELECT count(*) FROM storytelling.story_versions WHERE round_id=%s', (rid,)).fetchone()[0] == 0
     assert admin.execute('SELECT version,content FROM storytelling.stories WHERE id=%s', (story['id'],)).fetchone() == (1, 'External update')
+
+
+@pytest.mark.parametrize(('boundary', 'expected'), [('lease', 'lease_expired'), ('round', 'round_expired')])
+def test_consumed_start_after_expiry_has_no_second_grant(client, admin, postgres, boundary, expected):
+    story, rid = create(client)
+    tick(postgres, rid)
+    task = claim(client, 'start-expiry', 'contribute:plot').json()
+    payload = {'worker_id': 'start-expiry', 'lease_id': task['lease_id']}
+    path = f'/v2/tasks/{task["task_id"]}/generation-start'
+    first = client.post(path, json=payload)
+    assert first.status_code == 200 and first.json()['dispatch_granted'] is True
+    if boundary == 'lease':
+        admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (task['task_id'],))
+    else:
+        admin.execute("UPDATE storytelling.rounds SET deadline=clock_timestamp()-interval '1 second' WHERE id=%s", (rid,))
+    again = client.post(path, json=payload)
+    assert again.status_code == 409 and again.json()['error']['code'] == expected
+    assert admin.execute('SELECT count(*) FROM storytelling.v2_generation_starts WHERE lease_id=%s', (task['lease_id'],)).fetchone()[0] == 1
+    assert_history(admin, story, rid, 0)
