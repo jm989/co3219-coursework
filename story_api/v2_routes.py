@@ -84,7 +84,13 @@ def claim(db, body):
     db.execute('SELECT pg_advisory_xact_lock(321910, hashtext(%s))',(body.worker_id,))
     prior=db.execute("""SELECT t.id,r.story_id,r.workflow FROM storytelling.tasks t JOIN storytelling.rounds r ON r.id=t.round_id WHERE t.worker_id=%s AND t.status='leased'""",(body.worker_id,)).fetchone()
     if prior and prior['workflow'] != 'three-role-v2':
-        # Preserve a live v1 lease; let a future v1 claim release an expired one.
+        # Lock in the shared story -> round -> task order before releasing an
+        # expired v1 lease. A live v1 lease is never altered.
+        db.execute('SELECT id FROM storytelling.stories WHERE id=%s FOR UPDATE',(prior['story_id'],))
+        old=db.execute("""SELECT t.status,t.worker_id,t.lease_expires_at FROM storytelling.tasks t
+            JOIN storytelling.rounds r ON r.id=t.round_id WHERE t.id=%s FOR UPDATE OF r,t""",(prior['id'],)).fetchone()
+        if old and old['status']=='leased' and old['worker_id']==body.worker_id and old['lease_expires_at']<=clock(db):
+            db.execute("UPDATE storytelling.tasks SET status='pending' WHERE id=%s",(prior['id'],))
         return None
     if prior:
         candidate=prior

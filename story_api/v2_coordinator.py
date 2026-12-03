@@ -20,7 +20,7 @@ def step(db,story,r):
     tasks=db.execute('SELECT * FROM storytelling.tasks WHERE round_id=%s ORDER BY id FOR UPDATE',(rid,)).fetchall()
     if any(t['type']!='v2' or t['base_version']!=r['base_version'] for t in tasks):
         finish(db,rid,'failed','invalid_round_state','Round task state is inconsistent.'); return
-    if any(t['status'] in ('failed','cancelled') or (t['attempts']>=2 and t['status']=='leased' and t['lease_expires_at']<=now) for t in tasks):
+    if any(t['status'] in ('failed','cancelled') or (t['attempts']>=2 and (t['status']=='pending' or (t['status']=='leased' and t['lease_expires_at']<=now))) for t in tasks):
         finish(db,rid,'failed','task_failed','A required task exhausted its leases.'); return
     rows=db.execute('SELECT * FROM storytelling.v2_results WHERE round_id=%s',(rid,)).fetchall()
     results={v['stage_key']:v for v in rows}; known={t['stage_key'] for t in tasks}

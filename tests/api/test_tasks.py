@@ -383,6 +383,7 @@ def test_migration_backfills_schema_002_active_and_expired_leases(client, admin,
     identities = [(active,"legacy-active",str(uuid4()),"300 seconds"),
                   (expired,"legacy-expired",str(uuid4()),"-1 second")]
     # Recreate the pre-003 schema shape with actual leased rows, before any API claims.
+    admin.execute("ALTER TABLE storytelling.v2_generation_starts DROP CONSTRAINT v2_generation_starts_lease_id_fkey")
     admin.execute("DROP TABLE storytelling.task_leases")
     admin.execute("DELETE FROM storytelling.schema_migrations WHERE version=3")
     for seed,worker,lease,remaining in identities:
@@ -394,6 +395,7 @@ def test_migration_backfills_schema_002_active_and_expired_leases(client, admin,
         subprocess.run([str(pg_bin / "psql"),"-X","-v","ON_ERROR_STOP=1","-f",str(root/path)],
                        env=env, check=True, capture_output=True, text=True)
     apply("migrations/003_task_leases.sql")
+    admin.execute("ALTER TABLE storytelling.v2_generation_starts ADD CONSTRAINT v2_generation_starts_lease_id_fkey FOREIGN KEY (lease_id) REFERENCES storytelling.task_leases(id)")
     apply("scripts/bootstrap_runtime_role.sql")
     assert admin.execute("SELECT count(*) FROM storytelling.task_leases").fetchone()[0] == 2
     active_claim = claim(client,"legacy-active",["propose"]).json()
