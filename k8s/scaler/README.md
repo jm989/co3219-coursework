@@ -1,8 +1,9 @@
 # Bounded worker scaling — issue #19
 
-This is locally tested implementation preparation. No scaler image, Kubernetes
-server validation, RBAC apply, live replica change or performance improvement is
-established by these files. Keep #19 open until its live acceptance is evidenced.
+A Linux ARM64 image containing the scaler and evaluator was built and smoke-tested
+locally from source bbca058; see `docs/evidence/2026-12-03/scaler-evaluator-image.json`.
+Kubernetes server validation, RBAC apply, live replica changes and performance
+measurements remain pending. Keep #19 open until its live acceptance is evidenced.
 The existing deployed API/coordinator image is unchanged.
 
 ## Scope and policy

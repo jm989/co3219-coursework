@@ -1,0 +1,68 @@
+{
+  "source_commit": "bbca0580c31a0922539ecb017a83b8359124974a",
+  "source_context": "clean individual worktree at source commit; origin/main matched after fetch",
+  "platform": "linux/arm64",
+  "build_command": [
+    "docker",
+    "--context",
+    "colima-co3219-build",
+    "buildx",
+    "build",
+    "--platform",
+    "linux/arm64",
+    "--load",
+    "--provenance=false",
+    "--build-arg",
+    "PYTHON_IMAGE=python:3.14-slim@sha256:4106fd2b23bc61f5822ee27318c96fd6f1c0696c79ef0f5e2bcc9034bf159e59",
+    "--metadata-file",
+    "/Users/jayden/Repos/co3219-build-artifacts/bbca0580c31a0922539ecb017a83b8359124974a/build-metadata.json",
+    "-f",
+    "story_api/Dockerfile",
+    "-t",
+    "co3219-story-api:git-bbca0580c31a0922539ecb017a83b8359124974a",
+    "."
+  ],
+  "builder": "dedicated Colima co3219-build; 2 CPU, 2 GiB RAM, 20 GiB disk",
+  "base": "python:3.14-slim@sha256:4106fd2b23bc61f5822ee27318c96fd6f1c0696c79ef0f5e2bcc9034bf159e59",
+  "requirements_lock_sha256": "31b9faf3cc645414545f08f54b4b0c715b717880f6be430019858dae81401eda",
+  "locked_versions": {
+    "annotated-types": "0.8.0",
+    "anyio": "4.16.0",
+    "click": "8.5.1",
+    "fastapi": "0.115.12",
+    "h11": "0.16.0",
+    "idna": "3.20",
+    "psycopg": "3.3.9",
+    "psycopg-binary": "3.3.9",
+    "pydantic": "2.14.4",
+    "pydantic-core": "2.50.5",
+    "starlette": "0.46.2",
+    "typing-extensions": "4.16.0",
+    "typing-inspection": "0.4.5",
+    "uvicorn": "0.34.3"
+  },
+  "tag": "co3219-story-api:git-bbca0580c31a0922539ecb017a83b8359124974a",
+  "manifest_digest": "sha256:fa3ca78cf1a66a928b8eecb3ab5cbb7eadf980a938b3d352c02a6fa04b3391fb",
+  "config_digest": "sha256:21ce804a3a01b3cd45798240545f5e6b005dfe5633bccbe005a7b3083fe6a945",
+  "configured_user": "10001:10001",
+  "archive": "/Users/jayden/Repos/co3219-build-artifacts/bbca0580c31a0922539ecb017a83b8359124974a/co3219-story-api.tar",
+  "archive_sha256": "3572ec35d35227b53ec2aac9f9ac6d5f0c67a7e9acac4bcc3ad9dc8fcbc28913",
+  "reload": "docker load into same builder; descriptor manifest and config digests matched; original image already present",
+  "smoke": {
+    "constraints": "--network none --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=16m --memory 256m --cpus 1 --pids-limit 64 --cap-drop ALL --security-opt no-new-privileges",
+    "imports_passed": [
+      "story_api.app",
+      "story_api.coordinator",
+      "story_api.scaler",
+      "story_api.evaluate"
+    ],
+    "observed_process_uid": 10001,
+    "help_passed": [
+      "story_api.coordinator",
+      "story_api.scaler",
+      "story_api.evaluate"
+    ]
+  },
+  "prior_source_tests": "135 API/export and 28 worker tests; see setup log 16:18 checkpoint",
+  "scope": "Local packaging only; no shared K3s import/apply, production DB, controller or model execution. Issue 19 live acceptance remains open."
+}
