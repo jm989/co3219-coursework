@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-worker-pilot
+  namespace: storytelling
+spec:
+  replicas: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: story-worker-pilot
+  template:
+    metadata:
+      labels:
+        app: story-worker-pilot
+        app.kubernetes.io/part-of: co3219-storytelling
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: cloud3
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: docker.io/library/co3219-continuity-worker:630e875
+          imagePullPolicy: Never
+          env:
+            - name: STORY_API_URL
+              value: http://story-api.storytelling.svc.cluster.local:8000
+            - name: OLLAMA_BASE_URL
+              value: http://100.98.95.52:11434
+            - name: OLLAMA_MODEL
+              value: qwen3.8:27b
+            - name: WORKER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
