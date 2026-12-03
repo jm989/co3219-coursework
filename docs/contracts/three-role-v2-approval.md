@@ -16,3 +16,8 @@ Jayden owns backend API, migration and durable coordinator implementation in #51
 Agreement permits independent implementation and local tests. It is not evidence of implemented, deployed or live-validated v2 behaviour. Shared migrations, image import, API/coordinator/worker rollout and real v2 submissions need a later coordinated operator window. Keep deployed v1 available until both sides pass integration and the rollout is explicitly ready.
 
 The agreed generation-start worker intent is client-durable before the first POST; server grants remain one-shot. Deadline decisions use a fresh server clock after both commit locks. The maximum call budget assumes compliant workers and disabled inference retries, not independent observation of an untrusted worker’s model calls.
+
+
+## Joint error-precedence clarification
+
+On 3 December 2026 Jayden relayed Siji's agreement in this Codex chat: a repeated consumed generation-start request returns `generation_already_started` while the lease is valid, `lease_expired` after lease expiry, and `round_expired` at/after the round deadline. Deadline validation takes precedence over lease expiry. Every case denies a second dispatch grant. This clarifies the post-expiry error precedence in the pinned wording; the approved fixture files remain byte-identical. Local regression tests cover the latter two denials, one persisted start and unchanged canonical content.

@@ -745,7 +745,7 @@ Verified Siji's explicit approval of exact566e5c5968974b79bfb461d6701e357f5834f1
 Started independent #51 backend work with GPT-6.1 Terra implementation/test/review agents: one author owns coupled forward migration, API and coordinator; tester owns new isolated-PostgreSQL/HTTP/fixture tests; reviewer audits invariants independently. Siji may implement #13 worker against the same approved contract in parallel. Current deployed v1 remains untouched; no new model, shared migration or cluster operation follows from this start. Implementation and test results will be recorded when actually observed.
 
 
-## 2026-12-03 20:32 UTC - Jayden - Local v2 backend implemented and tested; final contract clarification pending
+## 2026-12-03 20:30 UTC - Jayden - Local v2 backend implemented and tested; final contract clarification pending
 
 PR #59 implements #51 on jayden/coordinator-v2-51. GPT-6.1 Terra implementation/test/review agents produced forward migration005, opt-in round creation, versioned claims, one-shot generation starts, durable stage results/audit, three role contributions, synthesis, independent review and at most one revision/re-review, then a single conditional canonical append. V1 remains the default; historical request/receipt behaviour is preserved. Shared worker identities use the existing cross-version lease index and advisory locking. Runtime role receives SELECT/INSERT only on new append-only audit/results/start tables.
 
@@ -756,3 +756,8 @@ Independent review of exact0e28a8dbf09ed47516a1b89ad90e51e5e79e9420 found no add
 Review identified that the existing scaler ignores v2 tasks. Updated scaler blocks all writes when v2 schema exists, including with no active v2 round; local scaler tests verify no Kubernetes PATCH. An older running scaler cannot use that guard. Backend/scaler runbooks require stopping every old scaler before migration005 and leaving scaling disabled, then upgrading BOTH API and coordinator before any v2 round. V2-compatible scaling remains separate work under #19.
 
 Source validation is independent of deployment. Current shared K3s, PostgreSQL schema, API/coordinator/worker images and real model remain untouched by this work. Worker #13 remains Siji-owned; final shared migration, coordinated rollout, integrated worker tests and real three-role evidence remain pending. PR59 is pending final response-precedence agreement/review and merge; this entry does not establish deployed v2 behaviour.
+
+
+## 2026-12-03 20:31 UTC - Jayden - Siji confirms generation-start expiry precedence
+
+Jayden relayed Siji's explicit agreement in the Codex response: "Siji agrees to this precedence" for consumed-start repeats: valid lease409generation_already_started, expired lease409lease_expired, elapsed round409round_expired; every case denies another grant. This resolves the preceding pending contract boundary. Recorded the clarification in docs/contracts/three-role-v2-approval.md without rewriting pinned fixture bytes. Added narrow local regression cases for the two expiry denials, exactly one saved start and unchanged canonical content. Final exact-head review/tests and merged PR evidence follow; no shared deployment is implied.
