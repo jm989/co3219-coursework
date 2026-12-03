@@ -190,8 +190,14 @@ function newRequestKey() {
 }
 
 function clearPending() {
-  sessionStorage.removeItem(roundStorageKey);
-  pending = null;
+  try {
+    sessionStorage.removeItem(roundStorageKey);
+    pending = null;
+    return true;
+  } catch {
+    storageError = true;
+    return false;
+  }
 }
 
 get("round-form").addEventListener("submit", async event => {
@@ -229,16 +235,24 @@ get("round-form").addEventListener("submit", async event => {
     if (!round || typeof round.id !== "string" || (persistent && !uuid.test(round.id))) {
       throw new Error("The API did not return a valid round ID.");
     }
-    if (persistent) clearPending();
-    get("status").textContent = "Request recorded for round " + round.id.slice(0, 8) + ".";
-    promptInput.value = "";
+    if (persistent && !clearPending()) {
+      get("status").textContent = "Request recorded for round " + round.id.slice(0, 8) +
+        ". Browser storage could not be cleared. Restore storage and reload before submitting another request.";
+    } else {
+      get("status").textContent = "Request recorded for round " + round.id.slice(0, 8) + ".";
+      promptInput.value = "";
+    }
   } catch (error) {
     const definiteError = error.status >= 400 && error.status < 500 &&
       ![408, 425, 429].includes(error.status);
-    if (pending && definiteError) clearPending();
-    get("status").textContent = pending
-      ? error.message + " The request may already have been queued. Retry this same request."
-      : error.message;
+    if (pending && definiteError && !clearPending()) {
+      get("status").textContent = error.message +
+        " Browser storage could not be cleared. Restore storage and reload before submitting another request.";
+    } else {
+      get("status").textContent = pending
+        ? error.message + " The request may already have been queued. Retry this same request."
+        : error.message;
+    }
   } finally {
     sending = false;
     updateRoundForm();
@@ -258,7 +272,7 @@ if (persistent) {
       const saved = JSON.parse(sessionStorage.getItem(roundStorageKey));
       if (saved !== null) {
         if (!saved || !/^[0-9a-f]{32}$/.test(saved.key)) throw new Error("Invalid saved request");
-        if (!saved.payload && typeof saved.prompt === "string") {
+        if (!Object.hasOwn(saved, "payload") && typeof saved.prompt === "string") {
           saved.payload = {prompt: saved.prompt};
           delete saved.prompt;
           sessionStorage.setItem(roundStorageKey, JSON.stringify(saved));
