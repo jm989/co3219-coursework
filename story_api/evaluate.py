@@ -352,18 +352,25 @@ def case(config, recorder, client, index, stop, verify_db):
             result["database"] = {"status": "not_requested"}
         result["integrity"] = "passed"
     except InterruptedError:
-        result.update(outcome="interrupted", error_stage=stage,
-                      write_outcome_unknown=stage == "round_submission" and "round_id" not in result)
+        if terminal_at is not None:
+            result.update(integrity="failed", integrity_error="interrupted")
+        else:
+            result.update(outcome="interrupted", error_stage=stage,
+                          write_outcome_unknown=stage == "round_submission" and "round_id" not in result)
     except TimeoutError:
-        result.update(outcome="timeout", error_stage=stage,
-                      write_outcome_unknown=stage == "round_submission" and "round_id" not in result)
+        if terminal_at is not None:
+            result.update(integrity="failed", integrity_error="timeout")
+        else:
+            result.update(outcome="timeout", error_stage=stage,
+                          write_outcome_unknown=stage == "round_submission" and "round_id" not in result)
     except Exception as error:
         # Never serialize upstream response bodies or driver diagnostics/credentials.
         code = str(error) if isinstance(error, EvaluationError) else type(error).__name__
         if terminal_at is not None:
             result.update(integrity="failed", integrity_error=code)
         else:
-            unknown = stage in ("story_creation", "round_submission") and transient(error)
+            unknown = (stage in ("story_creation", "round_submission")
+                       and (not isinstance(error, HttpFailure) or transient(error)))
             result.update(outcome="request_failed", error_stage=stage, error=code,
                           write_outcome_unknown=unknown)
     finally:
@@ -490,10 +497,14 @@ def evaluate(config, output, *, verify_db=False, metrics="none", metrics_interva
             for future in as_completed(futures):
                 future.result()
         elapsed = time.monotonic() - started
-        recorder.data["workload_finished_at"] = utc()
+        with recorder.lock:
+            recorder.data["workload_finished_at"] = utc()
     except Exception as error:
-        recorder.data["run_error"] = str(error) if isinstance(error, EvaluationError) else type(error).__name__
+        with recorder.lock:
+            recorder.data["run_error"] = str(error) if isinstance(error, EvaluationError) else type(error).__name__
     finally:
+        if resources:
+            resources.finish()
         if "workload_started_at" in recorder.data:
             try:
                 status, ready = client.request("GET", "/ready", group="postflight")
@@ -502,7 +513,6 @@ def evaluate(config, output, *, verify_db=False, metrics="none", metrics_interva
             except Exception as error:
                 recorder.data["postflight_api"] = {"status": "unavailable", "error_type": type(error).__name__, "checked_at": utc()}
         if resources:
-            resources.finish()
             resources.capture("after")
         recorder.data["summary"] = summarize(recorder.data, elapsed)
         recorder.data["finished_at"] = utc()

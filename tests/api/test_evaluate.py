@@ -273,3 +273,35 @@ def test_invalid_response_is_sanitized(config, monkeypatch, tmp_path):
     assert result["run_error"] == "invalid_json"
     assert "SECRET" not in output.read_text()
     assert result["summary"]["attempted_cases"] == 0
+
+
+@pytest.mark.parametrize("stage", ["story", "round"])
+def test_malformed_write_ack_remains_uncertain(config, admin, monkeypatch, tmp_path, stage):
+    original = ev.Client.request
+    def request(self, method, path, **kwargs):
+        result = original(self, method, path, **kwargs)
+        if method == "POST" and ((stage == "story" and path == "/api/stories") or
+                                 (stage == "round" and path.endswith("/rounds"))):
+            return result[0], {"id": "invalid-id"}
+        return result
+    monkeypatch.setattr(ev.Client, "request", request)
+    result = ev.evaluate(replace(config, stories=1), tmp_path / "malformed-write.json")
+    assert result["cases"][0]["write_outcome_unknown"] is True
+    assert result["cases"][0]["error"] == "invalid_identifier"
+    assert admin.execute("SELECT count(*) FROM storytelling.stories").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("error, code", [(TimeoutError, "timeout"), (InterruptedError, "interrupted")])
+def test_integrity_timeout_retains_observed_completion(config, client, postgres, monkeypatch, tmp_path, error, code):
+    original = ev.Client.request
+    def request(self, method, path, **kwargs):
+        if method == "GET" and path.startswith("/api/stories/") and "/rounds/" not in path:
+            raise error()
+        return original(self, method, path, **kwargs)
+    monkeypatch.setattr(ev.Client, "request", request)
+    with workers(client, postgres):
+        result = ev.evaluate(replace(config, stories=1), tmp_path / "integrity-timeout.json")
+    assert result["summary"]["completed_rounds"] == 1
+    assert result["summary"]["successful_rounds"] == 0
+    assert result["cases"][0]["integrity"] == "failed"
+    assert result["cases"][0]["integrity_error"] == code
