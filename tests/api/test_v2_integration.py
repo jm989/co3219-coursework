@@ -271,8 +271,6 @@ def test_expired_v1_lease_released_for_v2_claim(client, admin, postgres):
     first = client.post('/v1/tasks/claim', json={'worker_id': 'same-identity', 'capabilities': ['propose']}).json()
     admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['task_id'],))
     result = claim(client, 'same-identity', 'contribute:plot')
-    if result.status_code == 204:
-        result = claim(client, 'same-identity', 'contribute:plot')
     assert result.status_code == 200 and result.json()['round_id'] == rid, result.text
 
 
@@ -289,3 +287,19 @@ def test_expired_second_lease_exhausts_without_commit(client, admin, postgres):
     assert status['status'] == 'failed'
     assert claim(client, 'expired-three', 'contribute:plot').status_code == 204
     assert_history(admin, story, rid, 0)
+
+
+def test_stale_claimed_task_cannot_record_or_append(client, admin, postgres):
+    story, rid = create(client)
+    tick(postgres, rid)
+    task = claim(client, 'stale-worker', 'contribute:plot').json()
+    start = {'worker_id': 'stale-worker', 'lease_id': task['lease_id']}
+    assert client.post(f'/v2/tasks/{task["task_id"]}/generation-start', json=start).status_code == 200
+    admin.execute("UPDATE storytelling.stories SET version=version+1,content='External update' WHERE id=%s", (story['id'],))
+    body = start | {'submission_id': str(uuid4()), 'base_version': 0,
+                    'result': {'type': 'contribution', 'role': 'plot', 'text': 'stale'}}
+    response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
+    assert response.status_code == 409 and response.json()['error']['code'] == 'stale_version'
+    tick(postgres, rid)
+    assert admin.execute('SELECT count(*) FROM storytelling.story_versions WHERE round_id=%s', (rid,)).fetchone()[0] == 0
+    assert admin.execute('SELECT version,content FROM storytelling.stories WHERE id=%s', (story['id'],)).fetchone() == (1, 'External update')
