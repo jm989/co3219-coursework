@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-12-03T21:45:23.502032+00:00",
+  "provenance": "user-supplied cloud1 terminal output; agent compared recorded build identities",
+  "operator": "Jayden",
+  "source_commit": "6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+  "migration_count": 5,
+  "database_user": "story_app",
+  "stories": 3,
+  "history_rows": 9,
+  "api_database_matches": true,
+  "private_service_ready": true,
+  "deployments": {
+    "story-api": {
+      "ready": "1/1",
+      "node": "cloud1",
+      "pod": "story-api-b8b4f8448-sfg9t"
+    },
+    "story-coordinator": {
+      "ready": "1/1",
+      "node": "cloud1",
+      "pod": "story-coordinator-55966fdd7-xhprt"
+    },
+    "story-worker-pilot": {
+      "ready": "0/0"
+    }
+  },
+  "image_tag": "co3219-story-api:git-6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+  "running_image_id_both": "sha256:2f91af84738b980963794d37e60f8c64440a27fcab0fb6a271b7e7e4cce3c40e",
+  "matches_reviewed_archive_config": true,
+  "migration_preserved_story_history_fingerprint": "user batch reported matching before/after fingerprint",
+  "scope": "backend upgrade only; worker rollout, UI v2 activation and real v2 model evidence pending"
+}
