@@ -649,3 +649,32 @@ User-reported result establishes a completed existing-v1 round with the requeste
 Codex independently read the Mac copy of the operator-generated artifact, SHA256 fda2a9306c5192b575dd3bbb118c8f98befa4b878a0ed266188a1763aeab7804, now preserved byte-for-byte as docs/evidence/2026-12-03/first-live-round.json. It agrees with the terminal summary and exact reviewed runner source hash. Story d0254b6b-8b82-49ee-8d35-fe0ec5eab961, round722f24d6-b2ff-4979-a209-75fee87d3da5, finalversion1; SQL checks recorded history_rows2 (seed+accepted), round_commit_rows1, one proposal/review and two completed tasks with one attempt each. Proposal task4b23ffdc-6c7c-45cf-9e14-81e3848224a0 submitted by cloud3 UID74c0067c-a7bb-488d-a9e2-e45ed87bca3d; review task3eb1faa5-f307-47ca-a234-484c89abf2e0 submitted by distinct UIDe7cf5054-e315-4ded-9289-be3b42cd120b. Both match the operator-reported deployed pod identities. Five lifecycle events include one round_committed. Saved content SHA25652377fe17978d4b298d31b72265819fd20d3be5368efe9272485101f3108ec3b. Pre/post API readiness passed; no resource samples collected.
 
 Artifact inspection establishes internal agreement/provenance and the evaluator's recorded SQL outcome; Codex did not independently query VMs or rerun generation. Model/source/worker-count context retains its declared-context flag, corroborated by earlier deployment/connectivity checkpoints. This supersedes full-artifact-inspection-pending. Separate-client read and restart-persistence check remain next; #17 is not closed yet.
+
+
+## 2026-12-03 17:50 UTC - Jayden - Separate-client read matches accepted live story
+
+Jayden supplied output from the independent coordinator-pod HTTP client: story d0254b6b-8b82-49ee-8d35-fe0ec5eab961, version1, separate_client_content_matches true. The command asserted accepted content SHA25652377fe17978d4b298d31b72265819fd20d3be5368efe9272485101f3108ec3b against the copied evaluator artifact. This is user-reported successful read through a new process in the coordinator pod, separate from the original API-pod evaluator. First-round evidence PR #49 is merged as7a71d9c22f90e75023538fe8cb8181dd37944bbf. Backend issue #15 closed after its remaining live claim criterion passed; #17 still needs restart persistence.
+
+Next planned check extends the same named-operator hold for one story-api Deployment restart only, guarded by zero active rounds and zero pending/leased tasks. Recreate strategy implies a brief API interruption; worker exit/restart observations will be recorded rather than assumed absent. Database, coordinator, worker/scaler configuration and stored story remain outside the mutation scope. No restart or persistence result is claimed in this entry.
+
+
+## 2026-12-03 17:52 UTC - Jayden - API restart passed idle guard; workers observed in Error
+
+Jayden supplied idle guard output active_rounds0/active_tasks0, followed by deployment/story-api restarted and successful rollout. New API pod story-api-868d8c568-pn2x4 is1/1 Running oncloud1 at10.42.0.45; prior observed API pod was story-api-65b588775d-fxt9c. PostgreSQL remains same pod/IP with two historical restarts and coordinator remains1/1 Running/zero restarts. The immediate post-rollout listing shows both existing cloud3 worker pods0/1 Error with one restart each (13-14s earlier). This is an observed availability consequence coincident with the API interruption; previous-container logs and subsequent recovery remain to be checked before attributing cause. No successful post-restart story/history read or complete worker recovery is claimed yet. Same operator hold continues; do not close #17 or declare completion from API rollout alone.
+
+
+## 2026-12-03 17:53 UTC - Jayden - Previous worker containers logged HTTP timeouts
+
+Jayden supplied previous-container logs for both cloud3 workers, each showing ERROR <urlopen error timed out>. This confirms timeout errors for the containers that exited during the API-restart observation; logs do not identify the URL or establish current recovery. The source polling/entrypoint exits on uncaught transport failure and relies on Kubernetes restart. Current rollout status and post-restart story/history verification remain pending.
+
+
+## 2026-12-03 17:54 UTC - Jayden - Both worker pods recovered automatically after API interruption
+
+Jayden supplied successful story-worker-pilot rollout status and a current labelled listing: original cloud3 pods4t2tx/r5fb8 are each1/1 Running, restart count2, last restart2m55s earlier, same IPs10.42.2.7/10.42.2.8. This is user-reported automatic container recovery inside the same pods after the API restart, not new worker pods or fresh task/generation proof. The earlier previous-container logs record HTTP timeouts; preserve both the temporary unavailability and recovery instead of describing an uninterrupted worker service. Post-restart API/SQL checks of the accepted story/history remain pending.
+
+
+## 2026-12-03 17:56 UTC - Jayden - Accepted story and history survived API replacement
+
+Jayden supplied the final coordinator-pod API/SQL verification: story d0254b6b-8b82-49ee-8d35-fe0ec5eab961 version1, content_preserved true, api_database_match true, history_rows2, round_commit_rows1, survived_api_restart true. The executed check asserted the original accepted content hash, completed round/version and canonical row/facts agreement. This supersedes post-restart-read-pending: original live story persisted across the observed API-pod replacement, with no duplicate accepted passage/history. Preserved structured operator-reported evidence in docs/evidence/2026-12-03/first-live-round-api-restart.json, including the separate client, idle guard, worker timeout/errors and automatic recovery with two restarts each. No worker generation after recovery, database/node outage, uninterrupted availability, full three-role or live scaling claim is made.
+
+The first-v1 cross-node round and specified API-restart persistence checks under #17 now have recorded evidence, subject to exact-head review/merge. Worker timeout/restart behavior remains visible under #12; the broader #18/#19/#20 evaluations and #16 final role/multi-node worker acceptance remain outstanding. Jayden's worker/first-round/restart operator hold is being explicitly released in #16/#17 following these completed checks; subsequent shared changes require their own named window. Existing v1 and proposed #43 remain separate.

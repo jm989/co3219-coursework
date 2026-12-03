@@ -1,0 +1,40 @@
+{
+  "provenance": "Jayden-supplied cloud1 terminal outputs; no independent VM query by Codex",
+  "recorded_at": "2026-12-03T17:56:27.455710+00:00",
+  "story_id": "d0254b6b-8b82-49ee-8d35-fe0ec5eab961",
+  "round_id": "722f24d6-b2ff-4979-a209-75fee87d3da5",
+  "pre_restart_separate_client": {
+    "version": 1,
+    "separate_client_content_matches": true
+  },
+  "idle_guard": {
+    "active_rounds": 0,
+    "active_tasks": 0
+  },
+  "restarted_target": "deployment/story-api",
+  "old_observed_api_pod": "story-api-65b588775d-fxt9c",
+  "new_observed_api_pod": "story-api-868d8c568-pn2x4",
+  "api_rollout": "successfully rolled out",
+  "worker_observation": {
+    "immediate_state": "both 0/1 Error, one restart each",
+    "previous_logs": "both ERROR <urlopen error timed out>",
+    "recovered_state": "both 1/1 Running, two restarts each in the same pods",
+    "no_new_generation_after_restart_verified": true
+  },
+  "post_restart_result": {
+    "story_id": "d0254b6b-8b82-49ee-8d35-fe0ec5eab961",
+    "version": 1,
+    "content_preserved": true,
+    "api_database_match": true,
+    "history_rows": 2,
+    "round_commit_rows": 1,
+    "survived_api_restart": true
+  },
+  "expected_content_sha256": "52377fe17978d4b298d31b72265819fd20d3be5368efe9272485101f3108ec3b",
+  "limits": [
+    "API pod replacement with unchanged database; no database or node outage",
+    "Idle restart, not a failure while generation is active",
+    "Worker polling interrupted and containers restarted; not uninterrupted availability",
+    "No live scaling, final three-role flow or new generation after restart claimed"
+  ]
+}
