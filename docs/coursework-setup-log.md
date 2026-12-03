@@ -840,3 +840,20 @@ Jayden supplied cloud1 sha256sum for /home/jm989/co3219-backend-6c98fa3/co3219-s
 ## 2026-12-03 21:36 UTC - Jayden - Reported v2 image imported on cloud1
 
 Jayden supplied successful checksum verification for all four rendered files: migration-configmaps.yaml, migration-job-v2.yaml, historical migration-job.yaml and runtime.yaml. Import into K3s containerd namespace k8s.io succeeded. Subsequent image listing confirms exact docker.io/library/co3219-story-api:git-6c98fa33228e5c80dd7111755b1be9b2e7ce7577, manifestsha256:614e512311d490bb7fb1d47aab2d85cd9b6c8947befba54757e895009eb99ea9,51.5MiB,linux/arm64,CRI-managed. Digest/tag/platform match reviewed PR63 local evidence. This is user-reported image-store evidence; it does not establish a running backend or applied migration. Next: existing Secret metadata and server dry-run of ConfigMaps, uniquely named v2 migration Job and runtime manifest. Historical migration-job.yaml is intentionally not selected.
+
+## 2026-12-03 21:31 GMT - Siji - Persistent UI v2 opt-in verified locally
+
+Issue #62 adds the persistent UI setting `STORY_WORKFLOW=three-role-v2` on `siji/persistent-ui-v2-62`. The default v1 request still contains only the prompt. The browser saves the payload and idempotency key together in session storage before submitting. An uncertain response can be retried after reload or a mode change with the same body and key. Older saved prompt/key records are interpreted as v1; malformed saved state and storage-removal errors block a fresh request until recovery. The existing proxy and approved fixture files are unchanged.
+
+Verified on Siji's ARM64 Mac, Python 3.14.3 and Playwright Chromium. From `prototypes/story-workshop`, `python -m pytest -q --disable-warnings -p no:cacheprovider` passed 29 tests, including nine independent browser/config cases using fixed upstream replies. A reload receiving HTML with the opposite mode in either direction preserved the original bytes and key. The cases also cover legacy v1 retry in v2 mode, invalid configuration, busy handling and unreadable or uncleared saved state. The pre-change suite passed 20 tests.
+
+From the repository root, with `POSTGRES_BIN` pointing to local PostgreSQL 17.12, `python -m pytest -q --disable-warnings -p no:cacheprovider tests/api/test_v2_ui_round.py` passed one browser test. Chromium used the persistent proxy and actual loopback API to create the story and round; PostgreSQL recorded exactly one `three-role-v2` round for that story. This confirms creation, without running model inference or round processing.
+
+Jayden acknowledged the sole-operator cloud1 upgrade window in #16. Siji's work above was local source and tests. The shared UI should opt in only in a coordinated window after the API and coordinator upgrades are verified and v2 worker capacity is ready. Deployment and live narrative acceptance remain #16 and #20.
+
+
+## 2026-12-03 21:40 UTC - Jayden - UI62 merged; batched backend migration next
+
+Verified #62 closed and PR64 merged as156e8fc086a2bf4278cbbc4aea7312137526104a. Siji records29 prototype tests plus one additional Chromium/local API/PostgreSQL case and independent final-head review. This is source/local acceptance; the running UI has not been opted into v2 by Jayden. Merged current main into the active rollout log branch, preserving both Siji's UI entry and all pending user-reported/backend verification checkpoints. Backend image remains pinned to reviewed6c98fa3; UI-only changes do not require rebuilding its story_api-only image.
+
+Following the user's time concern, remaining guidance is grouped into migration+data verification and backend rollout+readiness batches, each stopping on failed commands. Existing confirmed operator scope/backup/import checks remain valid; no repeated request for permission or new shared mutation is implied by preparation.

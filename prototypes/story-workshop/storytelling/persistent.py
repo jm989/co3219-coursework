@@ -22,8 +22,12 @@ def create_app(api_url: str | None = None, *, transport: httpx.AsyncBaseTranspor
             or url.path not in {"", "/"} or url.query or url.fragment):
         raise ValueError("STORY_API_URL must be the HTTP(S) origin of the private Story API")
 
+    workflow = getenv("STORY_WORKFLOW", "v1")
+    if workflow not in {"v1", "three-role-v2"}:
+        raise ValueError("STORY_WORKFLOW must be v1 or three-role-v2")
+
     page = Path(__file__).with_name("index.html").read_text(encoding="utf-8")
-    page = page.replace('data-backend="demo"', 'data-backend="persistent"', 1)
+    page = page.replace('data-backend="demo"', f'data-backend="persistent" data-workflow="{workflow}"', 1)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
