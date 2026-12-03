@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-12-03T01:29:39+00:00",
+  "source_commit": "e439fc4107c8542713d302ad920d7113abeba58f",
+  "archive_filename": "storytelling-20261203-012404.dump",
+  "archive_bytes": 1816,
+  "archive_sha256": "e57222986f9c25b3d4bf26d513042dac3417e94d1d48a53e9382b491ef56524b",
+  "postgres_restore_version": "pg_restore (PostgreSQL) 17.12 (Homebrew)",
+  "restore_succeeded": true,
+  "restored_user_tables": [
+    "public.persistence_check"
+  ],
+  "persistence_row_count": 1,
+  "matches_historical_persistence_checkpoint": true,
+  "local_migrations_applied": 4,
+  "bootstrap_applied": true,
+  "persistence_row_unchanged_after_migrations": true,
+  "cloud1_checksum_match": "pending user-provided source checksum",
+  "current_live_data_comparison": "not performed",
+  "scope": "isolated temporary local Unix-socket PostgreSQL; no TCP listener, cloud1 access or shared migration",
+  "temporary_cluster_removed": true
+}
