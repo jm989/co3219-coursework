@@ -231,8 +231,9 @@ def test_controller_observes_by_default_and_records_only_successful_changes(clie
     with connect(postgres) as db:
         observed = sample(db, kube, ScalingConfig(), state, 60)
         assert observed["desired"] == 2 and not observed["applied"] and not kube.patches
-        applied = sample(db, kube, ScalingConfig(), state, 60, apply=True)
-        assert applied["applied"] and kube.patches == [2] and state.last_change == 60
+        with pytest.raises(RuntimeError, match="disabled with the v2 schema"):
+            sample(db, kube, ScalingConfig(), state, 60, apply=True)
+        assert not kube.patches and state.last_change == 0
 
 
 def test_renderer_limits_rbac_and_never_enables_writes_implicitly(tmp_path):
@@ -265,7 +266,17 @@ def test_apply_requires_explicit_pool_bounds_before_connecting_to_cluster(capsys
     assert "explicit --min-replicas and --max-replicas" in capsys.readouterr().err
 
 
-def test_failed_scale_does_not_advance_controller_cooldown(client, admin, postgres):
+def test_failed_scale_does_not_advance_controller_cooldown(client, admin, postgres, monkeypatch):
+    # A proxy emulates the pre-v2 schema while retaining the real queue sample.
+    class PreV2DB:
+        def __init__(self, db): self.db = db
+        def transaction(self): return self.db.transaction()
+        def execute(self, query, *args):
+            if "to_regclass" in query:
+                class Result:
+                    def fetchone(self): return {"enabled": False}
+                return Result()
+            return self.db.execute(query, *args)
     for _ in range(3):
         seed_task(client, admin)
     class Kube:
@@ -275,7 +286,7 @@ def test_failed_scale_does_not_advance_controller_cooldown(client, admin, postgr
     state = ScalingState(0)
     with connect(postgres) as db:
         with pytest.raises(ScaleConflict):
-            sample(db, Kube(), ScalingConfig(), state, 60, apply=True)
+            sample(PreV2DB(db), Kube(), ScalingConfig(), state, 60, apply=True)
     assert state.last_change == 0 and state.previous_replicas == 1
 
 

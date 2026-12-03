@@ -6,6 +6,16 @@ Kubernetes server validation, RBAC apply, live replica changes and performance
 measurements remain pending. Keep #19 open until its live acceptance is evidenced.
 The existing deployed API/coordinator image is unchanged.
 
+## V2 compatibility and rollout gate
+
+Before applying migration 005 or enabling v2 round creation, a coordinated
+operator must stop any older scaler and keep it disabled. Older images do not
+recognise v2 work and can scale down workers during a v2 round. The updated
+scaler refuses replica changes whenever the v2 schema exists, even with no
+active v2 rounds; observe mode remains available. This guard does not protect
+an older running binary. Scaling v2 requires separate compatible implementation,
+review and a coordinated rollout; issue #19 live acceptance remains open.
+
 ## Scope and policy
 
 `python -m story_api.scaler` reads the PostgreSQL task queue and controls one

@@ -191,6 +191,10 @@ def sample(db, client, config, state, now, *, apply=False):
               "desired": decision.replicas, "reason": decision.reason,
               "mode": "apply" if apply else "observe", "applied": False}
     if apply and decision.replicas != current:
+        # V2 task/role scheduling is not supported by this scaler. Block all
+        # writes once its schema exists, even before the first v2 round.
+        if db.execute("SELECT to_regclass('storytelling.v2_results') IS NOT NULL AS enabled").fetchone()["enabled"]:
+            raise RuntimeError("Scaler apply is disabled with the v2 schema.")
         # Loss of DB authority/leadership prevents this process from making a write.
         db.execute("SELECT 1")
         client.set_replicas(scale, decision.replicas)
