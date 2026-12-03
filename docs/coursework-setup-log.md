@@ -895,3 +895,10 @@ User supplied Siji's temporary private-Tailscale file URL. Parent downloaded arc
 Using the reviewed renderer, prepared three worker Deployments with plot/continuity on cloud3 and character_dialogue on cloud2, exact image docker.io/library/co3219-story-worker-v2:git-6c98fa3. Local rendered workers.yaml SHA25659360b1047fa1d215e888508c880e02a8736421e1ad42a7c655ddd80afe213fe. Sanitised local evidence is docs/evidence/2026-12-03/worker-v2-mac-transfer.json. This is local preparation, not a shared apply or cloud2 import.
 
 Verified Siji's #16 handover records cloud3 manifestsha256:8f31549e21a4ec2fd071e8b4d0c802dc278317a49d2b2398a8474990a534a69c,linux/arm64 and explicit release after successful import. Jayden's interactive cloud1/cloud2 SSH/sudo checks were user-confirmed. Reserving Jayden's next window for cloud2 image import/identity only; cloud1 worker apply remains a subsequent checkpoint. Old pilot/scaler remain stopped; shared UI activation and real-model/replacement tests stay gated.
+
+
+## 2026-12-03 23:28 UTC - Jayden - Reported cloud2 worker image import passed
+
+User initially pasted the cloud2 import block in the Mac terminal; cd failed before checksum/import, establishing no K3s mutation from that attempt. Corrected execution shows jm989@cloud2, receiver-side checksumOK, successful import into k8s.io and exact image listing docker.io/library/co3219-story-worker-v2:git-6c98fa3,manifestsha256:8f31549e21a4ec2fd071e8b4d0c802dc278317a49d2b2398a8474990a534a69c,41.8MiB,linux/arm64,CRI-managed. Identity matches reviewed PR61 and Siji's reported cloud3 import. Sanitised evidence: docs/evidence/2026-12-03/cloud2-worker-v2-import.json.
+
+Cloud2 import checkpoint is complete on user-supplied evidence. Releasing that named window and starting the separately handed-over cloud1 worker-deployment window in #16: exact reviewed-renderer manifest, server dry-run, three role Deployments across cloud2/cloud3, identity/volume/API/model-list verification. Shared UI activation, generation and replacement remain later checkpoints. Pilot/scaler remain stopped. No actual worker Deployment readiness is inferred from image presence.
