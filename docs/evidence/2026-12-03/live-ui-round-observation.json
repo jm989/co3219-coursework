@@ -1,0 +1,51 @@
+{
+  "provenance": "User reports three browser submissions; Codex independently fetched read-only story and round responses through persistent UI proxy at localhost8081",
+  "story_id": "d0254b6b-8b82-49ee-8d35-fe0ec5eab961",
+  "observed_version": 3,
+  "observed_content_sha256": "524bc87eabccc90de4823e62950630a3aa3469aec9f268b5a79afa25419ad3c1",
+  "rounds": [
+    {
+      "id": "e979de5a-7cae-4128-bdc1-60018053dfbf",
+      "base_version": 1,
+      "status": "completed",
+      "committed_version": 2
+    },
+    {
+      "id": "a24ab347-529e-4ca3-9d60-782f002a7418",
+      "base_version": 2,
+      "status": "completed",
+      "committed_version": 3
+    },
+    {
+      "id": "fe9be741-062b-4e16-afa2-44e89679cb2b",
+      "base_version": 3,
+      "status": "rejected",
+      "committed_version": null,
+      "review_decision": "reject",
+      "error": "Proposal rejected by independent review.",
+      "commit_event_present": false
+    }
+  ],
+  "limits": [
+    "User browser interaction not independently visually inspected yet",
+    "Review rationale not exposed by current round API; no specific reason inferred",
+    "No multi-session or UI/API restart verification in this observation",
+    "No SQL query run in this check; version and commit-event outcomes read via API"
+  ],
+  "subsequent_browser_check": {
+    "provenance": "Independent GPT-6.1 Terra test agent, three fresh browser sessions and one reload, read-only around19:20UTC",
+    "version": 4,
+    "displayed_content_sha256": "71145a510f14299950a4bcec9bd12536f7825322e792b99885fa0ec91b0fa0f9",
+    "sessions": 3,
+    "all_match": true,
+    "api_readback_matches": true,
+    "round_cards": 5,
+    "committed_and_rejected_activity_visible": true,
+    "no_agent_posts": true,
+    "limits": [
+      "No controlled concurrent-submit test",
+      "No UI observation across API restart",
+      "Version advanced before first browser observation; cause not inferred"
+    ]
+  }
+}
