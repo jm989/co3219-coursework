@@ -189,3 +189,36 @@ def test_common_round_and_lease_cutoff_precedes_lease_expired(client, admin, pos
     response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
     assert response.status_code == 409 and response.json()['error']['code'] == 'round_expired'
     assert_history(admin, story, rid, 0)
+
+
+def test_approval_before_deadline_cannot_commit_after_lock_wait(client, admin, postgres):
+    import time
+    import psycopg
+    story, rid = create(client)
+    for index in range(4):
+        stage(client, postgres, rid, index)
+    task, body, receipt = stage(client, postgres, rid, 4, 'approve')
+    admin.execute("UPDATE storytelling.rounds SET deadline=clock_timestamp()+interval '4 seconds' WHERE id=%s", (rid,))
+    with psycopg.connect(**postgres['admin']) as locker:
+        locker.execute('SELECT id FROM storytelling.rounds WHERE id=%s FOR UPDATE', (rid,))
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(tick, postgres, rid)
+            for _ in range(100):
+                waiting = admin.execute("SELECT count(*) FROM pg_stat_activity WHERE application_name='co3219-coordinator' AND wait_event_type='Lock'").fetchone()[0]
+                if waiting:
+                    break
+                time.sleep(0.05)
+            assert waiting, 'coordinator did not block on held round lock'
+            for _ in range(150):
+                if admin.execute('SELECT clock_timestamp() >= deadline FROM storytelling.rounds WHERE id=%s', (rid,)).fetchone()[0]:
+                    break
+                time.sleep(0.05)
+            else:
+                pytest.fail('round deadline did not pass')
+            locker.commit()
+            future.result(timeout=15)
+    assert_history(admin, story, rid, 0)
+    view = client.get(f'/api/stories/{story["id"]}/rounds/{rid}').json()
+    assert view['status'] == 'failed'
+    response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
+    assert response.status_code == 200 and response.json() == receipt
