@@ -35,8 +35,9 @@ review their own candidate; it must not leak task details. The server chooses
 one task atomically. Each contribution requires its matching role capability;
 synthesis and revision require `synthesize`; both reviews require
 `review:candidate`. The author of the exact candidate cannot review it. The
-claim body includes the stage key, exact inputs and original snapshot shown in
-fixtures. Persist contribution authors and whether a reviewer contributed; a
+claim body includes the stage key, persisted normalized round prompt, exact
+inputs and original snapshot shown in fixtures. The prompt is immutable for the
+round and included in every stage and compatible claim replay. Persist contribution authors and whether a reviewer contributed; a
 contributor may review another author's candidate. For the first run, use three
 distinct role-scoped workers and equip at least two for both synthesis and review.
 

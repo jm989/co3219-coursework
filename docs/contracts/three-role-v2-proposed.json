@@ -69,7 +69,8 @@
             "lease_expires_at": "2026-12-03T12:05:00Z",
             "input": {
               "role": "plot"
-            }
+            },
+            "round_prompt": "Continue the station story."
           }
         }
       },
@@ -149,7 +150,8 @@
             "lease_expires_at": "2026-12-03T12:05:00Z",
             "input": {
               "role": "character_dialogue"
-            }
+            },
+            "round_prompt": "Continue the station story."
           }
         }
       },
@@ -229,7 +231,8 @@
             "lease_expires_at": "2026-12-03T12:05:00Z",
             "input": {
               "role": "continuity"
-            }
+            },
+            "round_prompt": "Continue the station story."
           }
         }
       },
@@ -328,7 +331,8 @@
                   "text": "The drive remains in the locked cabinet."
                 }
               ]
-            }
+            },
+            "round_prompt": "Continue the station story."
           }
         }
       },
@@ -438,7 +442,8 @@
                   "text": "The drive remains in the locked cabinet."
                 }
               ]
-            }
+            },
+            "round_prompt": "Continue the station story."
           }
         }
       },
@@ -560,7 +565,8 @@
                   "text": "The drive remains in the locked cabinet."
                 }
               ]
-            }
+            },
+            "round_prompt": "Continue the station story."
           }
         }
       },
@@ -672,7 +678,8 @@
                   "text": "The drive remains in the locked cabinet."
                 }
               ]
-            }
+            },
+            "round_prompt": "Continue the station story."
           }
         }
       },
