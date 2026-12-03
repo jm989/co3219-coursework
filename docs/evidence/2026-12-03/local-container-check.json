@@ -1,0 +1,26 @@
+{
+  "source_commit": "7def0f48c09c6404eae48973f03b653e3a602c9a",
+  "image_tag": "co3219-story-api:git-7def0f48c09c6404eae48973f03b653e3a602c9a",
+  "image_id": "sha256:3c34320a69e18b95aa29a2d05fe7cbaffb8897ec419f1168d5ced5b09163a78d",
+  "os": "linux",
+  "architecture": "arm64",
+  "configured_user": "10001:10001",
+  "observed_uid": "10001",
+  "health": {
+    "status": "ok"
+  },
+  "ready": {
+    "status": "ready"
+  },
+  "postgres_image_id": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+  "postgres_repo_digests": [
+    "postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7"
+  ],
+  "scope": "isolated local ARM64 containers with fixed worker responses; no K3s or Ollama",
+  "readonly_root": true,
+  "capabilities_dropped": "ALL",
+  "host_binding": "127.0.0.1",
+  "round_status": "completed",
+  "story_version": 1,
+  "round_event_count": 5
+}
