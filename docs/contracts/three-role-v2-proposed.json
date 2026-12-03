@@ -898,7 +898,7 @@
         "lease_id": "10000000-0000-4000-8000-000000000200"
       },
       "observed_response": "transport timeout",
-      "outcome": "no model dispatch; replay saved result if any or wait for lease expiry; even a later 200 does not grant this worker permission"
+      "outcome": "no model dispatch or further start POST; replay saved result if any, otherwise wait for lease expiry"
     },
     {
       "case": "result_without_consumed_start",
@@ -959,6 +959,74 @@
         }
       ],
       "outcome": "distinct durable event identities"
+    },
+    {
+      "case": "ambiguous_start_no_server_commit_then_same_identity_restart",
+      "worker_id": "worker-plot",
+      "task_id": "10000000-0000-4000-8000-000000000100",
+      "lease_id": "10000000-0000-4000-8000-000000000200",
+      "sequence": [
+        "worker durably persists start intent before first POST",
+        "first POST is undelivered or rolls back and response is ambiguous",
+        "container restarts with same pod UID and reclaims same live lease",
+        "worker reads durable intent and finds no saved result"
+      ],
+      "server_generation_start": "unconsumed",
+      "expected_start_retries": 0,
+      "expected_model_dispatches": 0,
+      "outcome": "wait for lease expiry; no new start POST"
+    },
+    {
+      "case": "approval_before_deadline_commit_lock_at_deadline",
+      "round_id": "10000000-0000-4000-8000-000000000002",
+      "round_deadline": "2026-12-03T12:15:00Z",
+      "approval_recorded_at": "2026-12-03T12:14:59Z",
+      "post_lock_server_time": "2026-12-03T12:15:00Z",
+      "approval_submission": {
+        "worker_id": "worker-continuity",
+        "lease_id": "10000000-0000-4000-8000-000000000206",
+        "submission_id": "10000000-0000-4000-8000-000000000306",
+        "base_version": 0,
+        "result": {
+          "type": "review",
+          "candidate_id": "10000000-0000-4000-8000-000000000041",
+          "decision": "approve",
+          "reason": "The sequence is clear and preserves the facts."
+        }
+      },
+      "expected_round_status": "failed",
+      "expected_error": "round_expired",
+      "expected_new_canonical_appends": 0,
+      "expected_new_history_rows": 0,
+      "exact_result_replay_response": {
+        "status": 200,
+        "body": {
+          "task_id": "10000000-0000-4000-8000-000000000106",
+          "submission_id": "10000000-0000-4000-8000-000000000306",
+          "status": "recorded",
+          "result_id": "10000000-0000-4000-8000-000000000051"
+        }
+      }
+    },
+    {
+      "case": "common_lease_and_round_cutoff",
+      "lease_expires_at": "2026-12-03T12:15:00Z",
+      "round_deadline": "2026-12-03T12:15:00Z",
+      "server_time": "2026-12-03T12:15:00Z",
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "round_expired",
+            "message": "Round deadline elapsed."
+          }
+        }
+      },
+      "applies_to": [
+        "new generation-start",
+        "new result"
+      ],
+      "outcome": "round deadline takes precedence; exact stored result replay still returns original 200"
     }
   ]
 }
