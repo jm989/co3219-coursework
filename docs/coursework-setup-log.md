@@ -573,7 +573,7 @@ Actual local validation on macOS/Python 3.14.6/PostgreSQL 17: the first full reg
 
 The runbook describes execution hosts, optional SQL credentials already in the API pod, copying the single evaluator into writable /tmp because deployed 7def0f4 lacks it, durable evidence export and measurement limits. No image rebuild, worker change, shared workload, outage, scaling or deployment occurred. Issues 16/17 still gate real-model evaluation; issue 18 remains open for coordinated recovery/authority/node experiments and accepted-application backup evidence. Issue 19 still needs live scaling/performance evidence. Independent final corrected-head review and final regression checkpoint follow before merge.
 
-## 2026-12-03 16:19 UTC - Jayden - Evaluation runner corrected and independently cleared
+## 2026-12-03 16:17 UTC - Jayden - Evaluation runner corrected and independently cleared
 
 The reviewer independently cleared exact source/evidence head 1d94d03d863548056b3f49e9bf8604c1e0538ef8 with no remaining actionable findings and passed all 20 evaluator tests. In addition to malformed acknowledgements and integrity timeouts, the final regression preserves uncertainty when an earlier round request may have committed and its retry returns a permanent 403; a later error cannot prove the first write failed. Per-attempt counts/uncertainty are checkpointed, and a valid receipt clears uncertainty. Resource/recorder writes are synchronized, and the collector is joined before postflight metadata changes.
 
