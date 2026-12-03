@@ -835,3 +835,8 @@ Sanitised evidence: docs/evidence/2026-12-03/pre-v2-backup-restore.json. Disposa
 ## 2026-12-03 21:35 UTC - Jayden - Backend archive transfer checksum matches
 
 Jayden supplied cloud1 sha256sum for /home/jm989/co3219-backend-6c98fa3/co3219-story-api.tar:dc6ae2208f8b719cc9e30e75e9fd39a7a557816b7a01d432ce48a02ed57aa09e. This matches the locally prepared/reviewed archive checksum from PR63. This is user-reported receiver-side archive integrity evidence; rendered file checksums, K3s image import/identity, server dry-run and migration/rollout remain pending. Jayden's confirmed backend operator window remains active.
+
+
+## 2026-12-03 21:36 UTC - Jayden - Reported v2 image imported on cloud1
+
+Jayden supplied successful checksum verification for all four rendered files: migration-configmaps.yaml, migration-job-v2.yaml, historical migration-job.yaml and runtime.yaml. Import into K3s containerd namespace k8s.io succeeded. Subsequent image listing confirms exact docker.io/library/co3219-story-api:git-6c98fa33228e5c80dd7111755b1be9b2e7ce7577, manifestsha256:614e512311d490bb7fb1d47aab2d85cd9b6c8947befba54757e895009eb99ea9,51.5MiB,linux/arm64,CRI-managed. Digest/tag/platform match reviewed PR63 local evidence. This is user-reported image-store evidence; it does not establish a running backend or applied migration. Next: existing Secret metadata and server dry-run of ConfigMaps, uniquely named v2 migration Job and runtime manifest. Historical migration-job.yaml is intentionally not selected.
