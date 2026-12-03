@@ -154,3 +154,38 @@ def test_v2_replay_conflict_and_round_key_workflow(client, admin, postgres):
     assert response.status_code == 409 and response.json()['error']['code'] == 'submission_conflict'
     replay = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
     assert replay.status_code == 200 and replay.json() == receipt
+
+
+def test_final_lease_remains_usable_and_receipt_survives_expiry(client, admin, postgres):
+    story, rid = create(client)
+    tick(postgres, rid)
+    first = claim(client, 'attempt-one', 'contribute:plot').json()
+    admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['task_id'],))
+    admin.execute("UPDATE storytelling.task_leases SET expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['lease_id'],))
+    second_response = claim(client, 'attempt-two', 'contribute:plot')
+    assert second_response.status_code == 200, second_response.text
+    second = second_response.json()
+    assert second['task_id'] == first['task_id'] and second['lease_id'] != first['lease_id'] and second['attempt'] == 2
+    tick(postgres, rid)
+    result = {'type': 'contribution', 'role': 'plot', 'text': 'A light returns.'}
+    body, receipt = execute(client, second, 'attempt-two', result)
+    admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (second['task_id'],))
+    replay = client.post(f'/v2/tasks/{second["task_id"]}/result', json=body)
+    assert replay.status_code == 200 and replay.json() == receipt
+    assert_history(admin, story, rid, 0)
+
+
+def test_common_round_and_lease_cutoff_precedes_lease_expired(client, admin, postgres):
+    story, rid = create(client)
+    tick(postgres, rid)
+    task = claim(client, 'expired-worker', 'contribute:plot').json()
+    admin.execute("UPDATE storytelling.rounds SET deadline=clock_timestamp()-interval '1 second' WHERE id=%s", (rid,))
+    admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (task['task_id'],))
+    start = {'worker_id': 'expired-worker', 'lease_id': task['lease_id']}
+    response = client.post(f'/v2/tasks/{task["task_id"]}/generation-start', json=start)
+    assert response.status_code == 409 and response.json()['error']['code'] == 'round_expired'
+    body = start | {'submission_id': str(uuid4()), 'base_version': 0,
+                    'result': {'type': 'contribution', 'role': 'plot', 'text': 'A light returns.'}}
+    response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
+    assert response.status_code == 409 and response.json()['error']['code'] == 'round_expired'
+    assert_history(admin, story, rid, 0)
