@@ -814,3 +814,10 @@ Prepared local backend archive path/size rechecked:6c98fa3 artefact,54065152byte
 ## 2026-12-03 21:28 UTC - Jayden - Backend sole-operator window confirmed
 
 Latest #16 comment by Siji explicitly confirms Jayden as sole shared operator from21:26GMT until Jayden releases it. Scope: reviewed PR63 backend upgrade, old scaler stopped, drain, fresh verified backup, image import, migration005 and both API/coordinator rollout/verification. Siji pauses shared K3s, worker imports/rollout and model tests; local UI62 code/tests may continue. This supersedes the pending-window statement in the preceding preflight entry. Jayden's acceptance/start is posted in #16. Shared actions below remain user-executed and require observed results before being recorded as completed.
+
+
+## 2026-12-03 21:30 UTC - Jayden - User-reported v1 workload pause
+
+During the confirmed sole-operator window Jayden reported active rounds/tasks0, created a timestamped private checkpoint directory and redirected existing Deployment YAML there. The initial pasted scale command contained a bracketed-paste control sequence and failed with shell syntax errors. The corrected command returned successful scaling for story-api, story-coordinator and story-worker-pilot. Subsequent output shows all three0/0 with no updated/available replicas; API/worker pods absent, coordinator still Terminating at the captured instant. PostgreSQL remained1/1 Running and the historical migration pod Completed. The optional story-worker-scaler lookup returned no name/output, so no scaler scale was reported. No cause is inferred for the shell paste sequence.
+
+This is user-reported pause/config-checkpoint evidence, not a fresh backup or completed migration. Wait for remaining coordinator termination, then create and verify a new private pre-v2 backup; PostgreSQL/data/PVC/Secrets remain preserved. Old image references are unchanged. Operator window remains held by Jayden.
