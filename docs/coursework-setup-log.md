@@ -761,3 +761,10 @@ Source validation is independent of deployment. Current shared K3s, PostgreSQL s
 ## 2026-12-03 20:31 UTC - Jayden - Siji confirms generation-start expiry precedence
 
 Jayden relayed Siji's explicit agreement in the Codex response: "Siji agrees to this precedence" for consumed-start repeats: valid lease409generation_already_started, expired lease409lease_expired, elapsed round409round_expired; every case denies another grant. This resolves the preceding pending contract boundary. Recorded the clarification in docs/contracts/three-role-v2-approval.md without rewriting pinned fixture bytes. Added narrow local regression cases for the two expiry denials, exactly one saved start and unchanged canonical content. Final exact-head review/tests and merged PR evidence follow; no shared deployment is implied.
+
+
+## 2026-12-03 20:34 UTC - Jayden - Final integrated v2 and historical-upgrade tests passed
+
+At exact43a139c2b0bc9f3437cdeef68712950a7015fc92, parent ran `/Users/jayden/Repos/co3219-worktrees/test-coordinator-v2-51/.venv/bin/python -m pytest -q tests/api/test_v2_integration.py tests/api/test_v2_upgrade.py` from the backend implementation worktree:18 passed in172.22seconds. These are17 fixed-worker v2 API/coordinator cases plus one historical upgrade case, overlapping the earlier150-test full API/export run. This final run includes the agreed consumed-start expiry denials. Prior28 worker tests and local SQL migration/security/backup results remain separate. GPT-6.1 Terra independent reviewer inspected exact43a139c, found no actionable issue and confirmed the clarified agreement; final review confirmation is recorded on PR59 before merge.
+
+Backend #51 source acceptance is ready for merge; this log update is documentation-only. #13 worker adaptation, compatible scaling/evaluation and coordinated live migration/rollout remain outside this local result. No shared operator window is active from these tests.
