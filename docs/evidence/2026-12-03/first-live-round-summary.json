@@ -1,0 +1,52 @@
+{
+  "provenance": "Jayden-supplied cloud1 terminal output; extracted evaluator summary, full JSON inspection pending",
+  "scenario": "one v1 proposal and independent review, real inference declared with deployed cloud3 workers",
+  "summary": {
+    "run_id": "df1b6144-32a1-4820-8d15-1e9a82b27f19",
+    "evidence_file": "/tmp/first-real-round-20261203.json",
+    "run_error": null,
+    "requested_cases": 1,
+    "attempted_cases": 1,
+    "outcomes": {
+      "completed": 1
+    },
+    "integrity": {
+      "passed": 1
+    },
+    "completed_rounds": 1,
+    "successful_rounds": 1,
+    "workload_wall_seconds": 35.46481975400093,
+    "completed_rounds_per_second": 0.02819695706721267,
+    "successful_rounds_per_second": 0.02819695706721267,
+    "workload_http_requests": 39,
+    "round_latency_seconds": {
+      "count": 1,
+      "min": 35.378561523000826,
+      "max": 35.378561523000826,
+      "mean": 35.378561523000826,
+      "p50": 35.378561523000826,
+      "p95": 35.378561523000826,
+      "percentile_method": "nearest_rank"
+    },
+    "server_round_seconds": {
+      "count": 1,
+      "min": 35.329997,
+      "max": 35.329997,
+      "mean": 35.329997,
+      "p50": 35.329997,
+      "p95": 35.329997,
+      "percentile_method": "nearest_rank"
+    },
+    "initial_task_queue_wait_seconds": {
+      "count": 2,
+      "min": 0.13249,
+      "max": 1.311021,
+      "mean": 0.7217555,
+      "p50": 0.13249,
+      "p95": 1.311021,
+      "percentile_method": "nearest_rank"
+    },
+    "sql_verified_cases": 1,
+    "timeouts_do_not_cancel_server_work": true
+  }
+}
