@@ -1,0 +1,203 @@
+{
+  "format_version": 1,
+  "run_id": "df1b6144-32a1-4820-8d15-1e9a82b27f19",
+  "created_at": "2026-12-03T17:38:54.304+00:00",
+  "operator_declared_context": {
+    "api": "http://story-api.storytelling.svc.cluster.local:8000",
+    "label": "first-live-pilot",
+    "environment": "k3s",
+    "inference": "real",
+    "stories": 1,
+    "concurrency": 1,
+    "timeout": 600.0,
+    "poll_interval": 1,
+    "http_timeout": 5,
+    "workers": 2,
+    "model": "qwen3.8:27b",
+    "application_commit": "7def0f48c09c6404eae48973f03b653e3a602c9a"
+  },
+  "context_independently_verified": false,
+  "runner_source_sha256": "6ae58dd64662039574c25b2e35beb39eb4a03527ab16f8f572f039e4a9bd0e33",
+  "workflow": "one proposal/review round per fresh story",
+  "cases": [
+    {
+      "index": 0,
+      "outcome": "completed",
+      "integrity": "passed",
+      "round_request_key": "eval-df1b6144-32a1-4820-8d15-1e9a82b27f19-0",
+      "http_responses": {
+        "201": 1,
+        "202": 1,
+        "200": 37
+      },
+      "started_at": "2026-12-03T17:38:54.524+00:00",
+      "story_id": "d0254b6b-8b82-49ee-8d35-fe0ec5eab961",
+      "round_submission_started_at": "2026-12-03T17:38:54.582+00:00",
+      "round_submission_attempts": 1,
+      "round_id": "722f24d6-b2ff-4979-a209-75fee87d3da5",
+      "write_outcome_unknown": false,
+      "round_latency_seconds": 35.378561523000826,
+      "terminal_observed_at": "2026-12-03T17:39:29.960+00:00",
+      "events": [
+        {
+          "event_id": "4c70528f-a75f-4e51-a27d-cbf0e6dea9fe",
+          "kind": "proposal_requested",
+          "created_at": "2026-12-03T17:38:54.680246+00:00"
+        },
+        {
+          "event_id": "5ed24378-b88b-4141-935f-f1635881d545",
+          "kind": "proposal_recorded",
+          "created_at": "2026-12-03T17:39:24.761760+00:00"
+        },
+        {
+          "event_id": "d85f426c-d9df-41a0-abfb-b08d4f311d2e",
+          "kind": "review_requested",
+          "created_at": "2026-12-03T17:39:24.762406+00:00"
+        },
+        {
+          "event_id": "ae1af369-c27d-4983-8605-fa699ed4434e",
+          "kind": "review_recorded",
+          "created_at": "2026-12-03T17:39:29.915784+00:00"
+        },
+        {
+          "event_id": "bccbee16-9fd0-40d1-b6d8-b6b565363f9f",
+          "kind": "round_committed",
+          "created_at": "2026-12-03T17:39:29.917575+00:00"
+        }
+      ],
+      "final_version": 1,
+      "story_content_sha256": "52377fe17978d4b298d31b72265819fd20d3be5368efe9272485101f3108ec3b",
+      "server_round_seconds": 35.329997,
+      "database": {
+        "status": "passed",
+        "history_rows": 2,
+        "round_commit_rows": 1,
+        "proposal_count": 1,
+        "review_count": 1,
+        "tasks": [
+          {
+            "task_id": "4b23ffdc-6c7c-45cf-9e14-81e3848224a0",
+            "type": "propose",
+            "status": "completed",
+            "attempts": 1,
+            "initial_queue_wait_seconds": 1.311021
+          },
+          {
+            "task_id": "3eb1faa5-f307-47ca-a234-484c89abf2e0",
+            "type": "review",
+            "status": "completed",
+            "attempts": 1,
+            "initial_queue_wait_seconds": 0.13249
+          }
+        ],
+        "submissions": [
+          {
+            "submission_id": "6db49e09-9cfd-4e82-9725-6bcbcfa1e28f",
+            "task_id": "3eb1faa5-f307-47ca-a234-484c89abf2e0",
+            "worker_id": "e7cf5054-e315-4ded-9289-be3b42cd120b"
+          },
+          {
+            "submission_id": "7e1e174f-8571-4760-90d3-3327362771f4",
+            "task_id": "4b23ffdc-6c7c-45cf-9e14-81e3848224a0",
+            "worker_id": "74c0067c-a7bb-488d-a9e2-e45ed87bca3d"
+          }
+        ],
+        "leases": [
+          {
+            "lease_id": "150aec1c-ceb2-4212-925d-0dd4db29b499",
+            "task_id": "4b23ffdc-6c7c-45cf-9e14-81e3848224a0",
+            "worker_id": "74c0067c-a7bb-488d-a9e2-e45ed87bca3d",
+            "created_at": "2026-12-03T17:38:55.986504+00:00",
+            "expires_at": "2026-12-03T17:43:55.986504+00:00"
+          },
+          {
+            "lease_id": "9885cb9b-48d2-47fc-9bf3-ec3869fbed50",
+            "task_id": "3eb1faa5-f307-47ca-a234-484c89abf2e0",
+            "worker_id": "e7cf5054-e315-4ded-9289-be3b42cd120b",
+            "created_at": "2026-12-03T17:39:24.891467+00:00",
+            "expires_at": "2026-12-03T17:44:24.891467+00:00"
+          }
+        ],
+        "queue_wait_seconds": [
+          1.311021,
+          0.13249
+        ],
+        "clock_anomaly": false
+      },
+      "finished_at": "2026-12-03T17:39:29.988+00:00",
+      "case_latency_seconds": 35.463465832999645
+    }
+  ],
+  "http_responses": {
+    "preflight": {
+      "200": 1
+    },
+    "workload": {
+      "201": 1,
+      "202": 1,
+      "200": 37
+    },
+    "postflight": {
+      "200": 1
+    }
+  },
+  "resources": [],
+  "summary": {
+    "requested_cases": 1,
+    "attempted_cases": 1,
+    "outcomes": {
+      "completed": 1
+    },
+    "integrity": {
+      "passed": 1
+    },
+    "completed_rounds": 1,
+    "successful_rounds": 1,
+    "workload_wall_seconds": 35.46481975400093,
+    "completed_rounds_per_second": 0.02819695706721267,
+    "successful_rounds_per_second": 0.02819695706721267,
+    "workload_http_requests": 39,
+    "round_latency_seconds": {
+      "count": 1,
+      "min": 35.378561523000826,
+      "max": 35.378561523000826,
+      "mean": 35.378561523000826,
+      "p50": 35.378561523000826,
+      "p95": 35.378561523000826,
+      "percentile_method": "nearest_rank"
+    },
+    "server_round_seconds": {
+      "count": 1,
+      "min": 35.329997,
+      "max": 35.329997,
+      "mean": 35.329997,
+      "p50": 35.329997,
+      "p95": 35.329997,
+      "percentile_method": "nearest_rank"
+    },
+    "initial_task_queue_wait_seconds": {
+      "count": 2,
+      "min": 0.13249,
+      "max": 1.311021,
+      "mean": 0.7217555,
+      "p50": 0.13249,
+      "p95": 1.311021,
+      "percentile_method": "nearest_rank"
+    },
+    "sql_verified_cases": 1,
+    "timeouts_do_not_cancel_server_work": true
+  },
+  "database_verification_requested": true,
+  "resource_collection_mode": "none",
+  "preflight_api": {
+    "status": "ready",
+    "checked_at": "2026-12-03T17:38:54.322+00:00"
+  },
+  "workload_started_at": "2026-12-03T17:38:54.524+00:00",
+  "workload_finished_at": "2026-12-03T17:39:29.989+00:00",
+  "postflight_api": {
+    "status": "ready",
+    "checked_at": "2026-12-03T17:39:29.996+00:00"
+  },
+  "finished_at": "2026-12-03T17:39:29.997+00:00"
+}
