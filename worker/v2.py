@@ -1,6 +1,7 @@
 """The opt-in three-role worker and its restart-safe local state."""
 
 import fcntl
+import hashlib
 import json
 import logging
 import os
@@ -10,11 +11,10 @@ from random import uniform
 from time import sleep
 from urllib.error import HTTPError
 from urllib.parse import quote
-from urllib.request import urlopen
-from uuid import uuid4
+from urllib.request import Request, urlopen
+from uuid import UUID, uuid4
 
 from worker.continuity import propose, refine, review
-from worker.task_api import _post_request
 
 
 logger = logging.getLogger(__name__)
@@ -36,8 +36,10 @@ class V2State:
         if not self.capabilities or not set(self.capabilities) <= CAPABILITIES:
             raise ValueError("Invalid v2 worker capabilities")
         self.path = self.directory / "state.json"
+        self.initialized = self.directory / ".initialized"
         self.lock = None
         self.data = None
+        self.creating = False
 
     def __enter__(self):
         if not self.directory.is_dir():
@@ -51,18 +53,37 @@ class V2State:
             raise ValueError("Worker state directory is already in use") from None
         try:
             if self.path.exists():
+                if not self.initialized.is_file():
+                    raise ValueError("Worker initialization marker is missing")
                 with self.path.open(encoding="utf-8") as file:
                     self.data = json.load(file)
+                if not isinstance(self.data, dict):
+                    raise ValueError("Worker state must be an object")
+                digest = self.data.get("digest")
+                contents = {key: value for key, value in self.data.items() if key != "digest"}
+                expected = hashlib.sha256(self._encode(contents)).hexdigest()
                 if (
-                    not isinstance(self.data, dict)
+                    digest != expected
                     or self.data.get("version") != 1
                     or self.data.get("base_worker_id") != self.base_worker_id
                     or self.data.get("capabilities") != self.capabilities
-                    or not isinstance(self.data.get("worker_id"), str)
                     or self.data.get("status") not in {"idle", "claiming", "intent", "result"}
                 ):
                     raise ValueError("Worker state is invalid or belongs to another configuration")
+                worker_id = self.data.get("worker_id")
+                if not isinstance(worker_id, str) or not worker_id.startswith(self.base_worker_id + "-"):
+                    raise ValueError("Worker state identity is invalid")
+                UUID(worker_id[len(self.base_worker_id) + 1:])
+                self._validate_record()
             else:
+                if self.initialized.exists():
+                    raise ValueError("Worker state is missing from an initialized directory")
+                descriptor = os.open(self.initialized, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(descriptor, "wb") as marker:
+                    marker.write(b"three-role-v2\n")
+                    marker.flush()
+                    os.fsync(marker.fileno())
+                self._sync_directory()
                 self.data = {
                     "version": 1,
                     "base_worker_id": self.base_worker_id,
@@ -70,7 +91,9 @@ class V2State:
                     "capabilities": self.capabilities,
                     "status": "idle",
                 }
+                self.creating = True
                 self.save()
+                self.creating = False
             return self
         except BaseException:
             self.__exit__(None, None, None)
@@ -85,8 +108,48 @@ class V2State:
     def worker_id(self):
         return self.data["worker_id"]
 
+    @staticmethod
+    def _encode(data):
+        return json.dumps(data, ensure_ascii=False, sort_keys=True).encode("utf-8")
+
+    def _sync_directory(self):
+        directory_fd = os.open(self.directory, os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+
+    def _validate_record(self):
+        status = self.data["status"]
+        task = self.data.get("task")
+        if status in {"intent", "result"} and not isinstance(task, dict):
+            raise ValueError("Worker intent is missing its task")
+        if task is not None:
+            if (not isinstance(task, dict) or not isinstance(task.get("task_id"), str)
+                    or not task["task_id"] or not isinstance(task.get("lease_id"), str)
+                    or not task["lease_id"] or not isinstance(task.get("base_version"), int)):
+                raise ValueError("Worker task identity is invalid")
+        if status == "idle" and (task is not None or "result" in self.data):
+            raise ValueError("Idle worker state contains an unresolved task")
+        if status != "result" and ("task_id" in self.data or "result" in self.data):
+            raise ValueError("Worker state contains an unexpected result")
+        if status == "result":
+            result = self.data.get("result")
+            if (not isinstance(result, dict) or self.data.get("task_id") != task["task_id"]
+                    or result.get("worker_id") != self.worker_id
+                    or result.get("lease_id") != task["lease_id"]
+                    or result.get("base_version") != task["base_version"]
+                    or not isinstance(result.get("submission_id"), str)
+                    or not result["submission_id"] or not isinstance(result.get("result"), dict)):
+                raise ValueError("Saved worker result does not match its task")
+
     def save(self):
-        encoded = json.dumps(self.data, ensure_ascii=False, sort_keys=True).encode("utf-8")
+        if not self.initialized.is_file() or (not self.creating and not self.path.is_file()):
+            raise ValueError("Worker state or initialization marker disappeared")
+        self._validate_record()
+        contents = {key: value for key, value in self.data.items() if key != "digest"}
+        self.data["digest"] = hashlib.sha256(self._encode(contents)).hexdigest()
+        encoded = self._encode(self.data)
         descriptor, path = tempfile.mkstemp(prefix=".state-", dir=self.directory)
         try:
             with os.fdopen(descriptor, "wb") as file:
@@ -94,11 +157,7 @@ class V2State:
                 file.flush()
                 os.fsync(file.fileno())
             os.replace(path, self.path)
-            directory_fd = os.open(self.directory, os.O_RDONLY)
-            try:
-                os.fsync(directory_fd)
-            finally:
-                os.close(directory_fd)
+            self._sync_directory()
             if self.path.read_bytes() != encoded:
                 raise OSError("Worker state verification failed")
         finally:
@@ -116,7 +175,10 @@ class V2TaskApi:
         self.timeout = timeout
 
     def _post(self, path, payload):
-        request = _post_request(f"{self.base_url}{path}", payload)
+        request = Request(
+            f"{self.base_url}{path}", data=V2State._encode(payload),
+            headers={"Content-Type": "application/json"}, method="POST",
+        )
         with urlopen(request, timeout=self.timeout) as response:
             if response.status == 204:
                 return None
