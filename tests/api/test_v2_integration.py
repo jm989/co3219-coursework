@@ -1,0 +1,156 @@
+"""Approved v2 contract exercised over real HTTP and disposable PostgreSQL."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import subprocess
+import sys
+from uuid import uuid4
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = json.loads((ROOT / 'docs/contracts/three-role-v2-proposed.json').read_text())
+
+
+@pytest.fixture(autouse=True)
+def clean_v2_state(admin):
+    admin.execute('TRUNCATE storytelling.stories CASCADE')
+
+
+def tick(postgres, rid):
+    result = subprocess.run([sys.executable, '-m', 'story_api.coordinator', '--once', '--round', rid],
+                            cwd=ROOT, env=postgres['env'] | {'PYTHONPATH': str(ROOT)},
+                            capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def create(client):
+    response = client.post('/api/stories', json={'title': 'Fixture', 'content': 'At the station.', 'facts': []})
+    assert response.status_code == 201, response.text
+    story = response.json()
+    response = client.post(f'/api/stories/{story["id"]}/rounds', headers={'Idempotency-Key': str(uuid4())},
+                           json={'workflow': 'three-role-v2', 'prompt': 'Find the drive.'})
+    assert response.status_code == 202, response.text
+    return story, response.json()['id']
+
+
+def claim(client, worker, capability):
+    return client.post('/v2/tasks/claim', json={'worker_id': worker, 'workflow': 'three-role-v2',
+                                                 'capabilities': [capability]})
+
+
+def execute(client, task, worker, result):
+    base = f'/v2/tasks/{task["task_id"]}'
+    start = {'worker_id': worker, 'lease_id': task['lease_id']}
+    response = client.post(base + '/generation-start', json=start)
+    assert response.status_code == 200 and response.json()['dispatch_granted'] is True, response.text
+    repeated = client.post(base + '/generation-start', json=start)
+    assert repeated.status_code == 409 and repeated.json()['error']['code'] == 'generation_already_started'
+    body = start | {'submission_id': str(uuid4()), 'base_version': task['base_version'], 'result': result}
+    response = client.post(base + '/result', json=body)
+    assert response.status_code == 200, response.text
+    return body, response.json()
+
+
+def stage(client, postgres, rid, index, decision=None):
+    tick(postgres, rid)
+    example = FIXTURE['stages'][index]
+    req = example['claim']['request']
+    response = claim(client, req['worker_id'], req['capabilities'][0])
+    assert response.status_code == 200, response.text
+    task = response.json()
+    assert task['stage_key'] == example['stage_key'] and task['round_prompt'] == 'Find the drive.'
+    assert task['story_id'] and task['round_id'] == rid and task['base_version'] == 0
+    result = dict(example['submission']['request']['result'])
+    if result['type'] == 'review':
+        result['candidate_id'] = task['input']['candidate']['candidate_id']
+        if decision:
+            result['decision'] = decision
+    if index == 5:
+        result['parent_candidate_id'] = task['input']['candidate']['candidate_id']
+        result['feedback_review_id'] = task['input']['feedback']['review_id']
+    body, receipt = execute(client, task, req['worker_id'], result)
+    return task, body, receipt
+
+
+def assert_history(admin, story, rid, expected):
+    assert admin.execute('SELECT count(*) FROM storytelling.story_versions WHERE round_id=%s', (rid,)).fetchone()[0] == expected
+    assert admin.execute('SELECT version FROM storytelling.stories WHERE id=%s', (story['id'],)).fetchone()[0] == expected
+
+
+@pytest.mark.parametrize('outcome', ['initial_approval', 'revision_approval', 'revision_rejection'])
+def test_v2_stage_paths_and_replay(client, admin, postgres, outcome):
+    story, rid = create(client)
+    saved = []
+    for index in range(4):
+        saved.append(stage(client, postgres, rid, index))
+    saved.append(stage(client, postgres, rid, 4, 'approve' if outcome == 'initial_approval' else 'reject'))
+    if outcome != 'initial_approval':
+        saved.append(stage(client, postgres, rid, 5))
+        saved.append(stage(client, postgres, rid, 6, 'approve' if outcome == 'revision_approval' else 'reject'))
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(lambda _: tick(postgres, rid), range(3)))
+    tick(postgres, rid)  # fresh coordinator process after terminal
+    expected = 0 if outcome == 'revision_rejection' else 1
+    assert_history(admin, story, rid, expected)
+    view = client.get(f'/api/stories/{story["id"]}/rounds/{rid}').json()
+    assert view['status'] == ('rejected' if not expected else 'completed')
+    for task, body, receipt in saved:
+        response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
+        assert response.status_code == 200 and response.json() == receipt
+    assert len(saved) == (5 if outcome == 'initial_approval' else 7)
+
+
+def test_v2_role_version_and_identity_isolation(client, admin, postgres):
+    story, rid = create(client)
+    tick(postgres, rid)
+    assert client.post('/v1/tasks/claim', json={'worker_id': 'v1-only', 'capabilities': ['propose']}).status_code == 204
+    assert claim(client, 'wrong-role', 'synthesize').status_code == 204
+    response = claim(client, 'shared-worker', 'contribute:plot')
+    assert response.status_code == 200, response.text
+    task = response.json()
+    assert claim(client, 'shared-worker', 'contribute:plot').json() == task
+    assert client.post('/v1/tasks/claim', json={'worker_id': 'shared-worker', 'capabilities': ['propose']}).status_code == 204
+    wrong = client.post(f'/v2/tasks/{task["task_id"]}/result', json={
+        'worker_id': 'shared-worker', 'lease_id': task['lease_id'], 'submission_id': str(uuid4()),
+        'base_version': 0, 'result': {'type': 'contribution', 'role': 'plot', 'text': 'x'}})
+    assert wrong.status_code == 409 and wrong.json()['error']['code'] == 'generation_not_started'
+
+
+def test_generation_start_race_one_grant_and_no_result_leak(client, admin, postgres):
+    _, rid = create(client)
+    tick(postgres, rid)
+    response = claim(client, 'grant-race', 'contribute:plot')
+    assert response.status_code == 200
+    task = response.json()
+    payload = {'worker_id': 'grant-race', 'lease_id': task['lease_id']}
+    path = f'/v2/tasks/{task["task_id"]}/generation-start'
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(lambda _: client.post(path, json=payload), range(4)))
+    assert sorted(r.status_code for r in responses) == [200, 409, 409, 409]
+    assert sum(r.json().get('dispatch_granted') is True for r in responses) == 1
+    assert all(r.json()['error']['code'] == 'generation_already_started' for r in responses if r.status_code == 409)
+
+
+def test_each_candidate_author_cannot_review(client, admin, postgres):
+    _, rid = create(client)
+    for index in range(4):
+        stage(client, postgres, rid, index)
+    tick(postgres, rid)
+    assert claim(client, 'worker-plot', 'review:candidate').status_code == 204
+    stage(client, postgres, rid, 4, 'reject')
+    stage(client, postgres, rid, 5)
+    tick(postgres, rid)
+    assert claim(client, 'worker-character', 'review:candidate').status_code == 204
+    stage(client, postgres, rid, 6, 'approve')
+
+
+def test_v2_replay_conflict_and_round_key_workflow(client, admin, postgres):
+    story, rid = create(client)
+    task, body, receipt = stage(client, postgres, rid, 0)
+    altered = body | {'result': body['result'] | {'text': 'different result'}}
+    response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=altered)
+    assert response.status_code == 409 and response.json()['error']['code'] == 'submission_conflict'
+    replay = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
+    assert replay.status_code == 200 and replay.json() == receipt
