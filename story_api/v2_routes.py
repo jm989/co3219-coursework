@@ -164,6 +164,7 @@ def register_v2_routes(app,database):
                 if previous['task_id']==task_id and previous['request_body']==payload: return previous['acknowledgement']
                 raise ApiError(409,'submission_conflict','Submission ID conflicts with an existing result.')
             story,t=locked_task(db,task_id)
+            if clock(db)>=t['deadline']: raise ApiError(409,'round_expired','Round deadline elapsed.')
             if t['status']=='completed': raise ApiError(409,'task_completed','Task already has a recorded result.')
             check_lease(db,t,story,body)
             if body.base_version!=t['base_version']: raise ApiError(409,'stale_version','Result version does not match assigned task.',current_version=story['version'])
