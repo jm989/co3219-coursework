@@ -13,11 +13,11 @@ cloud1 and cloud3 are Ready and the API and coordinator rollouts are healthy.
 The image tag in the manifest refers to the ARM64 worker built from
 `630e875`. Copy its archive and checksum to cloud3. If sent via Taildrop,
 first receive them into a directory you own with
-`tailscale file get "$PWD"` on cloud3. Then run these commands from that
+`sudo tailscale file get "$PWD"` on cloud3. Then run these commands from that
 directory.
 
 ```sh
-sha256sum -c co3219-continuity-worker-630e875.tar.sha256 &&
+sudo sha256sum -c co3219-continuity-worker-630e875.tar.sha256 &&
   sudo k3s ctr -n k8s.io images import co3219-continuity-worker-630e875.tar
 sudo k3s ctr -n k8s.io images list | awk '/co3219-continuity-worker:630e875/'
 ```
