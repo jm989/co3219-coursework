@@ -65,3 +65,40 @@ Verify distinct proposal and review worker IDs and exactly one version-1
 history row in PostgreSQL. The model-list check alone establishes reachability.
 If the pilot must stop polling, the operator can scale only its deployment to
 zero. In-flight leases then follow the existing expiration policy.
+
+## Preparing the three-role v2 fleet
+
+The v1 pilot above remains deployed until the coordinated transition. Render
+three one-replica v2 Deployments using a reviewed image reference and an
+eligible second node, for example cloud1 after checking capacity and readiness:
+
+```sh
+python3 -m scripts.render_v2_workers --image IMAGE_REFERENCE \
+  --other-node cloud1 --output /tmp/co3219-v2-workers
+```
+
+The renderer assigns plot and continuity to cloud3 and character/dialogue to
+the second node. Each can synthesize and review another identity's candidate.
+Each pod uses its UID as the identity prefix, a private disk-backed emptyDir
+for state, fsGroup 10001 and a read-only root filesystem. The volume survives a
+container restart within a pod but not pod replacement. Image pull policy is
+Never, so the exact ARM64 image must be imported on both selected nodes before
+applying. Verify tag, digest and architecture using each node's containerd image
+list and record archive checksum and UID 10001. Verify actual placement and
+node readiness after rollout.
+
+Before shared work, resolve #12 and agree the named operator and window with
+Jayden. Stop older scalers before migration 005. Jayden's migration and both
+API and coordinator upgrades must finish before v2 submissions. Keep scaling
+disabled until v2-compatible scaling is reviewed. Confirm both Deployments
+are healthy and image identities match the agreed release. Perform a server
+dry-run of the rendered file, then apply only within the agreed window. Plan
+the v1 pilot transition explicitly and wait for its active leases to resolve.
+
+For acceptance, capture the three pod names, current nodes, Ready status,
+image IDs and distinct effective worker IDs without credentials. Run a
+coordinated real-model v2 round and record cloud3 claim, generation and recorded
+result, plus the API and database outcome. Under an agreed failure-test scope,
+replace a worker and verify restart and that an obsolete lease cannot commit.
+Record observations and release the operator window in #16. Local rendering and
+fixture tests alone do not establish these live results.
