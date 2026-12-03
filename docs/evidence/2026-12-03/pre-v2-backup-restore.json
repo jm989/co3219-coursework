@@ -1,0 +1,24 @@
+{
+  "verified_at": "2026-12-03T21:33:44.682462+00:00",
+  "backup_filename": "storytelling-pre-v2-20261203-213107.dump",
+  "backup_sha256": "ebc465f2b9862b297141b3efcbafc2d106050d8907997bd48e225b6e89e6c165",
+  "backup_bytes": 51290,
+  "cloud1_checksum_match": "user-reported source checksum matches independently computed Mac checksum",
+  "postgres": "17.12",
+  "restore": "successful single transaction, no-owner/no-privileges, separate disposable database",
+  "restored_counts": {
+    "migration_count": 4,
+    "stories": 3,
+    "history_rows": 9,
+    "rounds": 7,
+    "submissions": 14,
+    "proposals": 7,
+    "reviews": 7,
+    "active_rounds": 0,
+    "active_tasks": 0,
+    "persistence_rows": 1
+  },
+  "canonical_history_matches": true,
+  "migration005_rehearsal": "applied and replayed; bootstrap grants applied; restored canonical story rows unchanged",
+  "scope": "private local Unix-socket-only PostgreSQL; no shared database restore or migration"
+}
