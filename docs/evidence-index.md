@@ -1,0 +1,17 @@
+# Technical evidence index
+
+Snapshot of repository evidence at `d992ce7` (3 December 2026). The [setup log](coursework-setup-log.md) records commands, tested commits, provenance and subsequent checkpoints. Results below describe the recorded tests, not the current state of a cluster. Check the latest log and issue dependencies before a demonstration.
+
+| Evidence | Setting and observation | Limit |
+| --- | --- | --- |
+| [Synthetic round](evidence/2026-12-02/local-synthetic-round.json) | Disposable local database, API and coordinator with fixed-response fixture workers; one completed version and five audit events. The JSON records the test command. | Fixed responses; no deployed worker or real model. |
+| [Container check](evidence/2026-12-03/local-container-check.json), [round](evidence/2026-12-03/local-container-round.json) | Local API/coordinator and PostgreSQL containers; fixed-response round completed at version 1. | Local isolated network and fixture responses; not a shared deployment. |
+| [Restore rehearsal](evidence/2026-12-03/copied-backup-restore-check.json) | Copied backup restored and migrations rehearsed locally; source checksum was supplied by Jayden. | No comparison with later live data; does not establish recovery of a later application state. |
+| [Backend identity](evidence/2026-12-03/deployed-backend-identity.json) | Jayden reported pod/Service results; local archive manifest/config relationship independently checked. | Reported deployed output and local archive inspection have different provenance. |
+| [Story persistence](evidence/2026-12-03/deployed-story-persistence.json) | Jayden reported deployed API readback and database/history checks for a version-zero story. | No proposal/review round or model generation established. |
+| [Evaluation fixture](evidence/2026-12-03/evaluation-local-fixture.json) | Three local cases with temporary PostgreSQL, coordinator and fixed-response workers; see [runner guide](evaluation-runner.md) for command and settings. | Fixture latency and throughput are not real-model capacity. Operator-declared metadata is not independently verified. |
+| [Scaling policy simulation](evidence/2026-12-03/scaling-policy-demo.json) | Synthetic samples and simulated replica changes demonstrate policy decisions. | No live Kubernetes scaling or performance evidence. |
+| [Scaler/evaluator image](evidence/2026-12-03/scaler-evaluator-image.json) | Local ARM64 image build, isolated imports/CLI checks and archive reload, with source and image identities. | Reload used the same image store; no cloud import or live scaling established. |
+| [Infrastructure screenshots](evidence/2026-11-30/), [backend transfer/dry-run screenshots](evidence/2026-12-03/) | Historical setup and operator evidence; see dated setup-log entries for context. | Screenshots capture individual checkpoints, not current system state. |
+
+The independently inspected `127.0.0.1:8080` UI was the local process-backed prototype with a demo backend. It does not demonstrate the persistent deployed system. The first real cross-node model round, cloud3 image receipt/import and handover, failure experiments, live scaling and final integrated demo remain unverified at this snapshot. Consult issues [#16](https://github.com/jm989/co3219-coursework/issues/16), [#17](https://github.com/jm989/co3219-coursework/issues/17), [#18](https://github.com/jm989/co3219-coursework/issues/18), [#19](https://github.com/jm989/co3219-coursework/issues/19), and [#21](https://github.com/jm989/co3219-coursework/issues/21) for current progress.
