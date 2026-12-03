@@ -84,3 +84,7 @@ After confirming Ollama's current address and installed model from cloud3, set `
 Additional stateless worker replicas can improve scheduling availability. With one serial dispatcher and one model host, replicas alone cannot raise inference throughput. At higher load, use a durable task queue with leased jobs and idempotent results, and scale workers and inference servers based on queue depth and generation latency. Preserve conditional commits in PostgreSQL and use a stable round ID to distinguish an already-applied update from a stale one. Replicated PostgreSQL with controlled failover, replicated storage and an HA control plane address separate infrastructure failure modes.
 
 The local smoke test exercised two requests on separate client connections and four HTTP processes. Its timings use scripted inference. Cluster testing needs pod placement and replacement observations, cloud3 connectivity, latency percentiles and throughput under concurrency, resource use, and a comparison of one versus multiple workers with the same Ollama capacity.
+
+### Persistent workflow selection
+
+The persistent UI defaults to v1. Set `STORY_WORKFLOW=three-role-v2` to opt in after both backend components are upgraded and v2 workers are ready in a coordinated window. Pending requests retain their original payload and key across reloads and configuration changes. Older saved requests retain the v1 payload.

@@ -90,6 +90,7 @@ let version = -1;
 let storyLoaded = false;
 let sending = false;
 let pending = null;
+let storageError = false;
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -178,7 +179,7 @@ async function refresh() {
 }
 
 function updateRoundForm() {
-  sendButton.disabled = sending || (!storyLoaded && !pending);
+  sendButton.disabled = storageError || sending || (!storyLoaded && !pending);
   sendButton.textContent = pending && !sending ? "Retry request" : "Send request";
   promptInput.readOnly = sending || Boolean(pending);
 }
@@ -195,8 +196,8 @@ function clearPending() {
 
 get("round-form").addEventListener("submit", async event => {
   event.preventDefault();
-  if (sending || (!storyLoaded && !pending)) return;
-  const prompt = pending?.prompt ?? promptInput.value.trim();
+  if (storageError || sending || (!storyLoaded && !pending)) return;
+  const prompt = pending?.payload?.prompt ?? promptInput.value.trim();
   if (!prompt) {
     get("status").textContent = "Enter a storytelling request.";
     return;
@@ -205,7 +206,9 @@ get("round-form").addEventListener("submit", async event => {
   if (persistent) {
     try {
       if (!pending) {
-        const request = {key: newRequestKey(), prompt};
+        const payload = {prompt};
+        if (document.documentElement.dataset.workflow === "three-role-v2") payload.workflow = "three-role-v2";
+        const request = {key: newRequestKey(), payload};
         sessionStorage.setItem(roundStorageKey, JSON.stringify(request));
         pending = request;
       }
@@ -221,7 +224,7 @@ get("round-form").addEventListener("submit", async event => {
   try {
     const round = await json(base + "/rounds", {
       method: "POST", headers,
-      body: JSON.stringify({prompt})
+      body: JSON.stringify(persistent ? pending.payload : {prompt})
     });
     if (!round || typeof round.id !== "string" || (persistent && !uuid.test(round.id))) {
       throw new Error("The API did not return a valid round ID.");
@@ -253,13 +256,26 @@ if (persistent) {
   } else {
     try {
       const saved = JSON.parse(sessionStorage.getItem(roundStorageKey));
-      if (saved && /^[0-9a-f]{32}$/.test(saved.key) && typeof saved.prompt === "string") {
+      if (saved !== null) {
+        if (!saved || !/^[0-9a-f]{32}$/.test(saved.key)) throw new Error("Invalid saved request");
+        if (!saved.payload && typeof saved.prompt === "string") {
+          saved.payload = {prompt: saved.prompt};
+          delete saved.prompt;
+          sessionStorage.setItem(roundStorageKey, JSON.stringify(saved));
+        }
+        const payload = saved.payload;
+        if (!payload || typeof payload.prompt !== "string" || !payload.prompt.trim() ||
+            Object.keys(payload).some(key => !["prompt", "workflow"].includes(key)) ||
+            ("workflow" in payload && payload.workflow !== "three-role-v2")) {
+          throw new Error("Invalid saved request");
+        }
         pending = saved;
-        promptInput.value = saved.prompt;
+        promptInput.value = payload.prompt;
         get("status").textContent = "A previous request has no confirmed receipt. Retry it to check its status.";
       }
     } catch {
-      get("status").textContent = "Browser session storage is unavailable.";
+      storageError = true;
+      get("status").textContent = "The saved request cannot be read. Restore browser session storage before continuing.";
     }
     updateRoundForm();
   }
