@@ -40,9 +40,11 @@ All tasks use the same immutable story snapshot and base version:
    terminates the round as rejected. Missing eligible capacity waits until the
    round deadline, then fails; it never relaxes independence.
 
-This conservative independence rule needs at least two distinct eligible worker
-identities in addition to all contributor identities, depending on assignment.
-A three-instance fleet alone may be insufficient. Capacity must be agreed before
+This conservative independence rule requires a reviewer distinct from every
+contributor and both candidate authors. The synthesizer may also be a contributor;
+a different revision author increases the excluded set. Required fleet size
+therefore depends on the actual assignments and role capabilities. A
+three-instance fleet alone may be insufficient. Capacity must be agreed before
 execution; role names do not themselves prove distinct workers. The rule is a
 proposal to discuss, not an assertion about coursework requirements.
 

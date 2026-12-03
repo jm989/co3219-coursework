@@ -27,8 +27,11 @@ round/task/lease/submission IDs, story base/final versions, history counts and
 pre/post readiness. Verify terminal canonical and audit state with read-only SQL
 where available. The runner never retries ambiguous story creation; round retries
 reuse its recorded key and prompt. A client timeout does not cancel server work:
-inspect recorded IDs and wait for a terminal state before considering another
-run. Missing telemetry is unavailable, not zero. Runner metadata about model,
+inspect any recorded IDs and wait for a terminal state before considering another
+run. If an ambiguous creation has no returned ID, preserve the partial output and
+reconcile through the agreed operator using labels and authoritative records; if
+the outcome cannot be identified, mark it unresolved and do not blindly retry.
+Missing telemetry is unavailable, not zero. Runner metadata about model,
 source and worker count is operator-declared; corroborate independently.
 
 ## Experiment matrix
