@@ -984,8 +984,8 @@
       "post_lock_server_time": "2026-12-03T12:15:00Z",
       "approval_submission": {
         "worker_id": "worker-continuity",
-        "lease_id": "10000000-0000-4000-8000-000000000206",
-        "submission_id": "10000000-0000-4000-8000-000000000306",
+        "lease_id": "10000000-0000-4000-8000-000000000406",
+        "submission_id": "10000000-0000-4000-8000-000000000506",
         "base_version": 0,
         "result": {
           "type": "review",
@@ -1002,11 +1002,15 @@
         "status": 200,
         "body": {
           "task_id": "10000000-0000-4000-8000-000000000106",
-          "submission_id": "10000000-0000-4000-8000-000000000306",
+          "submission_id": "10000000-0000-4000-8000-000000000506",
           "status": "recorded",
           "result_id": "10000000-0000-4000-8000-000000000051"
         }
-      }
+      },
+      "claim_attempt": 2,
+      "lease_started_at": "2026-12-03T12:10:00Z",
+      "lease_expires_at": "2026-12-03T12:15:00Z",
+      "precondition": "Review attempt 1 expired; this second lease is active and generation start consumed before approval. The submission ID is unique in this standalone scenario."
     },
     {
       "case": "common_lease_and_round_cutoff",
