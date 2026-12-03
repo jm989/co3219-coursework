@@ -27,18 +27,57 @@ The handlers take story context and a model callable. A malformed reply raises
 | `review` | Uses a reviewer role, story context and a candidate to return `accept` or `revise` with a rationale. |
 | `refine` | Given a peer review, returns `accepted`, `needs_review` with one revised candidate, or `failed` with no candidate when the revision budget is spent. |
 
-The polling worker still claims `propose` and `review` and defaults to continuity.
-Its result builder accepts a role as a Python argument for local tests and
-integration. API task fields and scheduling for additional roles and phases
-remain under joint review in [issue #7](https://github.com/jm989/co3219-coursework/issues/7).
+The default polling worker uses the v1 proposal and review API. The opt-in v2
+worker maps the existing role handlers to contribution, synthesis, revision and
+independent-review tasks. The backend coordinator owns scheduling, the revision
+budget and canonical commits.
 
-For the coordinator follow-up, assign each candidate to an independent worker
-for review. Start with one revision per candidate, carry `revisions_used`
-forward, and assign a fresh independent review whenever refinement returns
-`needs_review`. Pass only `accepted` passages to the commit step. If every
-candidate reaches `failed`, record a failed round and retain the base version.
-The Python handler computes one step from the supplied review. The coordinator
-owns role assignment, durable counters and story commits.
+## Three-role v2 polling
+
+Set `WORKFLOW=three-role-v2`, `WORKER_CAPABILITIES` to a comma-separated,
+nonempty set of supported capabilities, and `WORKER_STATE_DIR` to an existing
+writable directory. Also set `WORKER_ID`, `STORY_API_URL`,
+`OLLAMA_BASE_URL` and `OLLAMA_MODEL` as for v1.
+
+Available capabilities are `contribute:plot`,
+`contribute:character_dialogue`, `contribute:continuity`, `synthesize`
+and `review:candidate`. Assign workers distinct role capabilities, and give at
+least two workers both synthesis and review capabilities so a candidate can be
+reviewed by another identity. For example:
+
+```sh
+export WORKFLOW=three-role-v2
+export WORKER_CAPABILITIES=contribute:plot,synthesize,review:candidate
+export WORKER_STATE_DIR=/path/to/existing/private/state
+python3 -B -m worker
+```
+
+The worker owns its state directory exclusively. It creates a random server
+identity derived from `WORKER_ID` and persists it before claiming, so
+`WORKER_ID` may be at most 91 characters. Keep that state and the same
+configuration across container restarts. A fresh or lost directory creates a
+different server identity, so it cannot reclaim an older identity's lease.
+A replacement pod needs its own state directory and pod-specific `WORKER_ID`.
+Losing the state directory also loses unsent results, so the old lease must
+expire. Do not share an identity or state volume with another worker.
+
+Before each claim the worker persists a claim marker. A process interrupted while
+a claim is in flight discards any replayed claim until the API returns no
+eligible task. Before requesting a generation start, it persists the task and
+lease as an intent using a synced atomic replacement. Only a matching,
+unambiguous dispatch grant permits one model call. A restart with an intent
+never starts or generates again on that lease. After generation, the worker
+persists the submission ID and result before sending them. A restart replays
+that exact saved result before polling; no model call is repeated.
+
+A filesystem must support exclusive advisory locks, atomic replacement,
+file and directory fsync, and durable writes for this guarantee. The state
+directory must remain writable and survive container restarts for the same
+worker identity. An appropriately configured pod-local volume can meet that
+minimum but will not survive pod replacement. The current deployed v1 manifest
+does not configure the required v2 state volume. Before a v2 rollout, coordinate
+a named cluster operator, stop older scalers, upgrade both the API and
+coordinator, and leave scaling disabled pending compatible support.
 
 ## Run with Ollama
 
