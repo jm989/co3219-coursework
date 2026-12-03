@@ -1,0 +1,84 @@
+{
+  "scope": "synthetic queue and simulated successful replica changes only",
+  "config": {
+    "minimum": 1,
+    "maximum": 2,
+    "tasks_per_worker": 1,
+    "cooldown": 30,
+    "oldest_threshold": 30
+  },
+  "samples": [
+    {
+      "seconds": 0,
+      "queue": {
+        "pending": 0,
+        "leased": 0,
+        "pending_reviews": 0,
+        "oldest_seconds": 0
+      },
+      "current": 1,
+      "desired": 1,
+      "reason": "cooldown"
+    },
+    {
+      "seconds": 30,
+      "queue": {
+        "pending": 10,
+        "leased": 0,
+        "pending_reviews": 0,
+        "oldest_seconds": 10
+      },
+      "current": 1,
+      "desired": 2,
+      "reason": "pending_work"
+    },
+    {
+      "seconds": 40,
+      "queue": {
+        "pending": 0,
+        "leased": 1,
+        "pending_reviews": 0,
+        "oldest_seconds": 0
+      },
+      "current": 2,
+      "desired": 2,
+      "reason": "cooldown"
+    },
+    {
+      "seconds": 50,
+      "queue": {
+        "pending": 0,
+        "leased": 0,
+        "pending_reviews": 0,
+        "oldest_seconds": 0
+      },
+      "current": 2,
+      "desired": 2,
+      "reason": "cooldown"
+    },
+    {
+      "seconds": 60,
+      "queue": {
+        "pending": 0,
+        "leased": 0,
+        "pending_reviews": 0,
+        "oldest_seconds": 0
+      },
+      "current": 2,
+      "desired": 2,
+      "reason": "idle_stabilization"
+    },
+    {
+      "seconds": 80,
+      "queue": {
+        "pending": 0,
+        "leased": 0,
+        "pending_reviews": 0,
+        "oldest_seconds": 0
+      },
+      "current": 2,
+      "desired": 1,
+      "reason": "idle"
+    }
+  ]
+}
