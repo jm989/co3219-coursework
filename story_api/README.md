@@ -209,3 +209,10 @@ build and user-reported live server validation, migration, rollout and private
 story persistence evidence in docs/coursework-setup-log.md. Remaining task/model
 integration checks are tracked under #15/#16/#17. API and coordinator readiness share the
 same runtime-role/schema checks through `python -m story_api.readiness`.
+
+## Evaluation preparation
+
+The [evaluation runner](../docs/evaluation-runner.md) drives bounded concurrent
+fresh-story rounds, retains failures and timings, and optionally verifies SQL
+history/leases and collects read-only resource samples. Local fixture evidence
+is separate from coordinated live-model and failure experiments (#18/#19).
