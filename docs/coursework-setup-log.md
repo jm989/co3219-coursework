@@ -810,36 +810,15 @@ Jayden supplied cloud1 terminal results: all three nodes Ready, API/coordinator1
 
 Prepared local backend archive path/size rechecked:6c98fa3 artefact,54065152bytes. Named operator-window agreement is still awaiting explicit confirmation in available evidence. Next safe step is copying the nonsecret image/render files to a separate cloud1 directory and checking hashes; shared image import, workload changes and migration remain gated. This branch entry is pending until the deployment checkpoint is reviewed and merged.
 
-
 ## 2026-12-03 21:28 UTC - Jayden - Backend sole-operator window confirmed
 
 Latest #16 comment by Siji explicitly confirms Jayden as sole shared operator from21:26GMT until Jayden releases it. Scope: reviewed PR63 backend upgrade, old scaler stopped, drain, fresh verified backup, image import, migration005 and both API/coordinator rollout/verification. Siji pauses shared K3s, worker imports/rollout and model tests; local UI62 code/tests may continue. This supersedes the pending-window statement in the preceding preflight entry. Jayden's acceptance/start is posted in #16. Shared actions below remain user-executed and require observed results before being recorded as completed.
-
 
 ## 2026-12-03 21:30 UTC - Jayden - User-reported v1 workload pause
 
 During the confirmed sole-operator window Jayden reported active rounds/tasks0, created a timestamped private checkpoint directory and redirected existing Deployment YAML there. The initial pasted scale command contained a bracketed-paste control sequence and failed with shell syntax errors. The corrected command returned successful scaling for story-api, story-coordinator and story-worker-pilot. Subsequent output shows all three0/0 with no updated/available replicas; API/worker pods absent, coordinator still Terminating at the captured instant. PostgreSQL remained1/1 Running and the historical migration pod Completed. The optional story-worker-scaler lookup returned no name/output, so no scaler scale was reported. No cause is inferred for the shell paste sequence.
 
 This is user-reported pause/config-checkpoint evidence, not a fresh backup or completed migration. Wait for remaining coordinator termination, then create and verify a new private pre-v2 backup; PostgreSQL/data/PVC/Secrets remain preserved. Old image references are unchanged. Operator window remains held by Jayden.
-
-
-## 2026-12-03 21:34 UTC - Jayden - Fresh private backup copied and restore rehearsed
-
-User reported fresh cloud1 backup /home/jm989/co3219-private-backups/storytelling-pre-v2-20261203-213107.dump with mode600 and51K listing, then Mac copy and both SHA256 values. Independently inspected Mac file:51290bytes, mode600; computed SHA256ebc465f2b9862b297141b3efcbafc2d106050d8907997bd48e225b6e89e6c165 matches the user-reported cloud1 source. Backup remains private outside Git.
-
-Restored with PostgreSQL17.12 using --exit-on-error --single-transaction --no-owner --no-privileges into a separate database on a disposable Unix-socket-only cluster, with no TCP listener. Restored counts:4 migration records,3 stories,9 history rows,7 rounds,14 submissions,7 proposals,7 reviews,1 persistence sentinel; active rounds/tasks0. Each canonical story version/content/facts matched its history row. Applied migration005, runtime bootstrap grants and replayed005 against that restored snapshot; migration count5 and all restored canonical story rows remained exactly unchanged. Ownership/ACLs were intentionally excluded from restore; local bootstrap verified grants afterward, not original production credentials.
-
-Sanitised evidence: docs/evidence/2026-12-03/pre-v2-backup-restore.json. Disposable server stopped and temporary restored data removed; original private backup retained. This is a restore/upgrade rehearsal of the copied backup, not a restore or migration of shared PostgreSQL. Next: transfer/checksum backend archive/rendered files, then import and server validation within Jayden's existing operator window.
-
-
-## 2026-12-03 21:35 UTC - Jayden - Backend archive transfer checksum matches
-
-Jayden supplied cloud1 sha256sum for /home/jm989/co3219-backend-6c98fa3/co3219-story-api.tar:dc6ae2208f8b719cc9e30e75e9fd39a7a557816b7a01d432ce48a02ed57aa09e. This matches the locally prepared/reviewed archive checksum from PR63. This is user-reported receiver-side archive integrity evidence; rendered file checksums, K3s image import/identity, server dry-run and migration/rollout remain pending. Jayden's confirmed backend operator window remains active.
-
-
-## 2026-12-03 21:36 UTC - Jayden - Reported v2 image imported on cloud1
-
-Jayden supplied successful checksum verification for all four rendered files: migration-configmaps.yaml, migration-job-v2.yaml, historical migration-job.yaml and runtime.yaml. Import into K3s containerd namespace k8s.io succeeded. Subsequent image listing confirms exact docker.io/library/co3219-story-api:git-6c98fa33228e5c80dd7111755b1be9b2e7ce7577, manifestsha256:614e512311d490bb7fb1d47aab2d85cd9b6c8947befba54757e895009eb99ea9,51.5MiB,linux/arm64,CRI-managed. Digest/tag/platform match reviewed PR63 local evidence. This is user-reported image-store evidence; it does not establish a running backend or applied migration. Next: existing Secret metadata and server dry-run of ConfigMaps, uniquely named v2 migration Job and runtime manifest. Historical migration-job.yaml is intentionally not selected.
 
 ## 2026-12-03 21:31 GMT - Siji - Persistent UI v2 opt-in verified locally
 
@@ -851,35 +830,21 @@ From the repository root, with `POSTGRES_BIN` pointing to local PostgreSQL 17.12
 
 Jayden acknowledged the sole-operator cloud1 upgrade window in #16. Siji's work above was local source and tests. The shared UI should opt in only in a coordinated window after the API and coordinator upgrades are verified and v2 worker capacity is ready. Deployment and live narrative acceptance remain #16 and #20.
 
+## 2026-12-03 21:34 UTC - Jayden - Fresh private backup copied and restore rehearsed
 
-## 2026-12-03 21:40 UTC - Jayden - UI62 merged; batched backend migration next
+User reported fresh cloud1 backup /home/jm989/co3219-private-backups/storytelling-pre-v2-20261203-213107.dump with mode600 and51K listing, then Mac copy and both SHA256 values. Independently inspected Mac file:51290bytes, mode600; computed SHA256ebc465f2b9862b297141b3efcbafc2d106050d8907997bd48e225b6e89e6c165 matches the user-reported cloud1 source. Backup remains private outside Git.
 
-Verified #62 closed and PR64 merged as156e8fc086a2bf4278cbbc4aea7312137526104a. Siji records29 prototype tests plus one additional Chromium/local API/PostgreSQL case and independent final-head review. This is source/local acceptance; the running UI has not been opted into v2 by Jayden. Merged current main into the active rollout log branch, preserving both Siji's UI entry and all pending user-reported/backend verification checkpoints. Backend image remains pinned to reviewed6c98fa3; UI-only changes do not require rebuilding its story_api-only image.
+Restored with PostgreSQL17.12 using --exit-on-error --single-transaction --no-owner --no-privileges into a separate database on a disposable Unix-socket-only cluster, with no TCP listener. Restored counts:4 migration records,3 stories,9 history rows,7 rounds,14 submissions,7 proposals,7 reviews,1 persistence sentinel; active rounds/tasks0. Each canonical story version/content/facts matched its history row. Applied migration005, runtime bootstrap grants and replayed005 against that restored snapshot; migration count5 and all restored canonical story rows remained exactly unchanged. Ownership/ACLs were intentionally excluded from restore; local bootstrap verified grants afterward, not original production credentials.
 
-Following the user's time concern, remaining guidance is grouped into migration+data verification and backend rollout+readiness batches, each stopping on failed commands. Existing confirmed operator scope/backup/import checks remain valid; no repeated request for permission or new shared mutation is implied by preparation.
+Sanitised evidence: docs/evidence/2026-12-03/pre-v2-backup-restore.json. Disposable server stopped and temporary restored data removed; original private backup retained. This is a restore/upgrade rehearsal of the copied backup, not a restore or migration of shared PostgreSQL. Next: transfer/checksum backend archive/rendered files, then import and server validation within Jayden's existing operator window.
 
+## 2026-12-03 21:35 UTC - Jayden - Backend archive transfer checksum matches
 
-## 2026-12-03 21:41 UTC - Jayden - User-reported migration005 completed with unchanged canonical data
+Jayden supplied cloud1 sha256sum for /home/jm989/co3219-backend-6c98fa3/co3219-story-api.tar:dc6ae2208f8b719cc9e30e75e9fd39a7a557816b7a01d432ce48a02ed57aa09e. This matches the locally prepared/reviewed archive checksum from PR63. This is user-reported receiver-side archive integrity evidence; rendered file checksums, K3s image import/identity, server dry-run and migration/rollout remain pending. Jayden's confirmed backend operator window remains active.
 
-Jayden ran the batched migration during the confirmed backend operator window. Existing postgres-credentials and story-api-database Secret metadata each showed one key. Server dry-run accepted both migration ConfigMaps, unique story-api-migrate-v2-6c98fa3 Job and runtime resources. Applied migration ConfigMaps and unique Job; wait reported Complete and final log showed successful story_app login. Verified5 migration records,3 stories and9 history rows. The batch's before/after MD5 fingerprint over ordered complete story/history rows matched, producing MIGRATION VERIFIED: story and history data unchanged. These are user-supplied terminal results, not direct agent cluster access.
+## 2026-12-03 21:36 UTC - Jayden - Reported v2 image imported on cloud1
 
-This establishes the shared migration checkpoint and retained canonical data. Runtime.yaml was dry-run only; API/coordinator/pilot remain paused from the preceding checkpoint. Next: apply reviewed runtime image to BOTH backend Deployments, verify readiness/private Service, restricted user, expected config identity and canonical/history agreement before handing over. Worker rollout, v2 UI activation and model tests remain outside the current backend checkpoint.
-
-
-## 2026-12-03 21:43 UTC - Jayden - Backend rollouts and Service ready; verification query corrected
-
-User supplied runtime apply output: config unchanged, API/coordinator configured, Service unchanged; both Deployment rollouts succeeded and coordinator-side private Service /ready returned ready. The verification batch then failed because the parent-authored check queried storytelling.schema_migrations through story_app. That role is intentionally denied metadata-table access by the reviewed bootstrap. This was an incorrect verification query; retain the established restricted grants. The batched set-e stopped before data comparison and running image identity output, so those results remain pending.
-
-Corrected verification reads migration count via the existing postgres admin connection in postgres-0, then checks canonical data/history and HTTP readback through story_app. No permission grant, application patch, migration replay or repeat rollout is needed for this check. Operator window remains held pending completed verification and explicit handover.
-
-
-## 2026-12-03 21:45 UTC - Jayden - Reported v2 backend rollout verified; worker handover ready
-
-Corrected user-run verification passed: admin metadata query returned5 migrations; runtime connection reported story_app,3 stories,9 history rows and API/SQL content/version/facts agreement for all three stories. Both new pods run on cloud1 with exact reviewed tag6c98fa33228e5c80dd7111755b1be9b2e7ce7577 and runtime image IDsha256:2f91af84738b980963794d37e60f8c64440a27fcab0fb6a271b7e7e4cce3c40e, matching the archive configuration digest. API and coordinator are each1/1 ready/up-to-date/available; old story-worker-pilot remains0/0. Earlier coordinator-to-Service /ready succeeded. No new grants or repeat rollout were needed after correcting the verification query.
-
-Sanitised checkpoint: docs/evidence/2026-12-03/live-v2-backend-upgrade.json, explicitly user-reported terminal evidence. Together with the verified private backup/restore rehearsal, checksum/import, server validation, completed005 Job and unchanged canonical/history fingerprint, this completes Jayden's scoped cloud1 backend upgrade. Shared worker image distribution, actual multi-node role placement, writable pod-state permissions, real v2 round/replacement and UI opt-in remain next-window work under #16/#20. UI62 is merged source/local acceptance, not activated shared UI evidence. Old scaler stays stopped.
-
-Jayden is explicitly releasing the backend window in #16 with these observed limits. Siji may reserve the next named worker rollout window; no two operators act concurrently. The local running UI should remain idle until its v2 configuration and worker fleet are ready. Deployment-log branch evidence remains pending until independent review and merge; shared backend readiness is established by the user outputs, not by a source-only claim.
+Jayden supplied successful checksum verification for all four rendered files: migration-configmaps.yaml, migration-job-v2.yaml, historical migration-job.yaml and runtime.yaml. Import into K3s containerd namespace k8s.io succeeded. Subsequent image listing confirms exact docker.io/library/co3219-story-api:git-6c98fa33228e5c80dd7111755b1be9b2e7ce7577, manifestsha256:614e512311d490bb7fb1d47aab2d85cd9b6c8947befba54757e895009eb99ea9,51.5MiB,linux/arm64,CRI-managed. Digest/tag/platform match reviewed PR63 local evidence. This is user-reported image-store evidence; it does not establish a running backend or applied migration. Next: existing Secret metadata and server dry-run of ConfigMaps, uniquely named v2 migration Job and runtime manifest. Historical migration-job.yaml is intentionally not selected.
 
 ## 2026-12-03 21:38 GMT - Siji - Local v2 collaboration rehearsal and rollout handoff
 
@@ -888,3 +853,29 @@ While Jayden held the shared cloud1 upgrade window, prepared the #20 narrative e
 On Siji's ARM64 Mac, Python 3.14.3, Playwright Chromium and disposable PostgreSQL 17.12, `python -m pytest -q --disable-warnings -p no:cacheprovider tests/api/test_v2_ui_collaboration.py tests/api/test_v2_ui_round.py tests/api/test_v2_polling_worker.py` passed five tests. The new connected rehearsal used two independent browsers through the real local proxy and API. One submission received 202, then another received 409 story_busy while the first round was active. The actual coordinator and three polling-worker identities used fixed replies to reject, revise and approve. PostgreSQL recorded one version row for the round; both original browsers and a new third browser displayed the same canonical version 1 and revised text as the API, with the rejected draft excluded.
 
 Browser submissions overlapped the active round; the two clicks were sequential. This is local fixed-response protocol evidence. Real model decisions, actual simultaneous submissions, cloud3 participation, deployed worker replacement, timing and the recorded demonstration remain for their shared checkpoints. The active operator's window was respected, and this work made no shared cluster or model changes.
+
+## 2026-12-03 21:40 UTC - Jayden - UI62 merged; batched backend migration next
+
+Verified #62 closed and PR64 merged as156e8fc086a2bf4278cbbc4aea7312137526104a. Siji records29 prototype tests plus one additional Chromium/local API/PostgreSQL case and independent final-head review. This is source/local acceptance; the running UI has not been opted into v2 by Jayden. Merged current main into the active rollout log branch, preserving both Siji's UI entry and all pending user-reported/backend verification checkpoints. Backend image remains pinned to reviewed6c98fa3; UI-only changes do not require rebuilding its story_api-only image.
+
+Following the user's time concern, remaining guidance is grouped into migration+data verification and backend rollout+readiness batches, each stopping on failed commands. Existing confirmed operator scope/backup/import checks remain valid; no repeated request for permission or new shared mutation is implied by preparation.
+
+## 2026-12-03 21:41 UTC - Jayden - User-reported migration005 completed with unchanged canonical data
+
+Jayden ran the batched migration during the confirmed backend operator window. Existing postgres-credentials and story-api-database Secret metadata each showed one key. Server dry-run accepted both migration ConfigMaps, unique story-api-migrate-v2-6c98fa3 Job and runtime resources. Applied migration ConfigMaps and unique Job; wait reported Complete and final log showed successful story_app login. Verified5 migration records,3 stories and9 history rows. The batch's before/after MD5 fingerprint over ordered complete story/history rows matched, producing MIGRATION VERIFIED: story and history data unchanged. These are user-supplied terminal results, not direct agent cluster access.
+
+This establishes the shared migration checkpoint and retained canonical data. Runtime.yaml was dry-run only; API/coordinator/pilot remain paused from the preceding checkpoint. Next: apply reviewed runtime image to BOTH backend Deployments, verify readiness/private Service, restricted user, expected config identity and canonical/history agreement before handing over. Worker rollout, v2 UI activation and model tests remain outside the current backend checkpoint.
+
+## 2026-12-03 21:43 UTC - Jayden - Backend rollouts and Service ready; verification query corrected
+
+User supplied runtime apply output: config unchanged, API/coordinator configured, Service unchanged; both Deployment rollouts succeeded and coordinator-side private Service /ready returned ready. The verification batch then failed because the parent-authored check queried storytelling.schema_migrations through story_app. That role is intentionally denied metadata-table access by the reviewed bootstrap. This was an incorrect verification query; retain the established restricted grants. The batched set-e stopped before data comparison and running image identity output, so those results remain pending.
+
+Corrected verification reads migration count via the existing postgres admin connection in postgres-0, then checks canonical data/history and HTTP readback through story_app. No permission grant, application patch, migration replay or repeat rollout is needed for this check. Operator window remains held pending completed verification and explicit handover.
+
+## 2026-12-03 21:45 UTC - Jayden - Reported v2 backend rollout verified; worker handover ready
+
+Corrected user-run verification passed: admin metadata query returned5 migrations; runtime connection reported story_app,3 stories,9 history rows and API/SQL content/version/facts agreement for all three stories. Both new pods run on cloud1 with exact reviewed tag6c98fa33228e5c80dd7111755b1be9b2e7ce7577 and runtime image IDsha256:2f91af84738b980963794d37e60f8c64440a27fcab0fb6a271b7e7e4cce3c40e, matching the archive configuration digest. API and coordinator are each1/1 ready/up-to-date/available; old story-worker-pilot remains0/0. Earlier coordinator-to-Service /ready succeeded. No new grants or repeat rollout were needed after correcting the verification query.
+
+Sanitised checkpoint: docs/evidence/2026-12-03/live-v2-backend-upgrade.json, explicitly user-reported terminal evidence. Together with the verified private backup/restore rehearsal, checksum/import, server validation, completed005 Job and unchanged canonical/history fingerprint, this completes Jayden's scoped cloud1 backend upgrade. Shared worker image distribution, actual multi-node role placement, writable pod-state permissions, real v2 round/replacement and UI opt-in remain next-window work under #16/#20. UI62 is merged source/local acceptance, not activated shared UI evidence. Old scaler stays stopped.
+
+Jayden is explicitly releasing the backend window in #16 with these observed limits. Siji may reserve the next named worker rollout window; no two operators act concurrently. The local running UI should remain idle until its v2 configuration and worker fleet are ready. Deployment-log branch evidence remains pending until independent review and merge; shared backend readiness is established by the user outputs, not by a source-only claim.
