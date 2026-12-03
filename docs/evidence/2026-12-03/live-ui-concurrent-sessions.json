@@ -1,0 +1,46 @@
+{
+  "scope": "live persistent UI, two independent submitting browser sessions and third observer",
+  "story_id": "b6647d44-56ad-4c7e-931c-4ceb4d203ed4",
+  "label_timestamp_note": "label says 19:45 UTC; incorrect, not an observation time",
+  "rounds": [
+    {
+      "id": "2389098a-10d7-4341-ad52-50ac12f3f8db",
+      "created_at": "2026-12-03T19:37:01.232948+00:00",
+      "status": "completed",
+      "review_events": 1,
+      "commit_events": 1
+    },
+    {
+      "id": "f43fcd2d-5717-4458-8796-ba2be012631a",
+      "created_at": "2026-12-03T19:39:15.661044+00:00",
+      "status": "completed",
+      "review_events": 1,
+      "commit_events": 1
+    }
+  ],
+  "browser_response_statuses": {
+    "A": [
+      202
+    ],
+    "B": [
+      409,
+      202
+    ]
+  },
+  "response_status_source": "Chrome PerformanceResourceTiming for rounds URL; deliberate submits one A, two B",
+  "concurrent_first_attempts": "A accepted, B busy; after terminal B sent one new distinct request",
+  "observed_utc": "2026-12-03T19:39:46.292103+00:00",
+  "final_version": 2,
+  "final_content_sha256": "ce55bae83f9ce396e980115dbfb36fffb3d00017df591e4152daddad1b74a820",
+  "browser_contexts_matching_api": 3,
+  "review_events_per_browser": 2,
+  "committed_round_cards_per_browser": 2,
+  "reload": "third observer after second completion; first session after first completion",
+  "model_identity": "not independently verified by this check",
+  "limits": [
+    "no SQL verification",
+    "no browser held open across real API restart",
+    "v1 pilot, not full three-role workflow",
+    "no key values captured or verified"
+  ]
+}
