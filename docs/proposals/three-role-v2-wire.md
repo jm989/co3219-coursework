@@ -73,7 +73,9 @@ boundary or a terminal outcome. No stale or late new result can commit.
 
 Before its first POST to `generation-start`, the worker atomically and durably
 persists a start intent keyed by `(worker_id, task_id, lease_id)`. The state
-volume must survive container restart with the same worker identity. If the
+volume must survive container restart with the same worker identity. A suitable
+`emptyDir` can provide that minimum across container restarts in one pod; it does
+not survive pod replacement or guarantee node/disk durability. If the
 intent cannot be persisted and verified, do not send the POST or dispatch a
 model request. Intent is written before any network request, even when that
 request might never reach the server. Durable writes for intent and saved result
@@ -103,7 +105,7 @@ unreadable for a reclaimed lease whose history is uncertain, fail closed and
 wait for expiry. Result acknowledgements may be retried with the identical body
 and ID, including after expiry. A pod UID survives a container restart; a pod
 replacement normally has a new UID and a separate worker identity, and must not
-inherit or impersonate the old identity. Namespace stored keys by worker, task
+inherit or impersonate the old identity; the old lease expires under server rules. Namespace stored keys by worker, task
 and lease. Retain intent/result until the lease and result-replay lifecycle is
 resolved; cleanup must never make an active or uncertain lease appear fresh.
 
@@ -139,7 +141,9 @@ no existing history is rewritten. Generation-start consumption, task/lease and
 receipt updates require appropriate atomic uniqueness/locking across processes.
 Persist each candidate's author, parent, feedback review and contribution IDs.
 At commit, one transaction acquires the round and story locks, then reads the
-server clock as the deadline decision instant. If `now >= round_deadline`, it
+fresh server clock as the deadline decision instant, after both locks have been
+acquired (for PostgreSQL, `clock_timestamp()`, not transaction-frozen `now()`
+or `transaction_timestamp()`). If `now >= round_deadline`, it
 marks the round failed with `round_expired` and writes no canonical append or
 history, even when approval was recorded before the deadline. Otherwise, under
 the same locks it rechecks active round, original story version, exact saved
