@@ -53,6 +53,8 @@ def test_active_or_waiting_work_never_downscales_and_capacity_is_respected():
     assert policy(QueueStats(9, 0, 0, 4), available=0).reason == "capacity_unready"
     assert policy(QueueStats(9, 0, 0, 4), settled=False).reason == "rollout_unsettled"
     assert policy(QueueStats(1, 0, 0, 0), current=0).replicas == 1
+    assert policy(QueueStats(0, 0, 0, 0), current=1, available=0,
+                  minimum=2).reason == "capacity_unready"
 
 
 def test_external_change_and_restart_start_fresh_cooldown():
@@ -138,7 +140,7 @@ def test_leadership_is_exclusive_and_released_on_disconnect(postgres, monkeypatc
 
 
 def worker_deployment():
-    return {"metadata": {"uid": "worker-uid", "generation": 1}, "spec": {"replicas": 1,
+    return {"metadata": {"uid": "worker-uid", "generation": 1, "resourceVersion": "42"}, "spec": {"replicas": 1,
             "template": {"spec": {"containers": [{"name": "worker",
             "env": [{"name": "WORKER_ID", "valueFrom": {"fieldRef": {"fieldPath": "metadata.uid"}}}],
             "resources": {"requests": {"cpu": "100m", "memory": "64Mi"},
@@ -163,6 +165,23 @@ def test_target_validation_prevents_duplicate_identity_and_unbounded_resources()
     scale["metadata"]["uid"] = "replacement-deployment"
     with pytest.raises(ScaleConflict):
         validate_worker(worker_deployment(), scale)
+
+
+def test_target_template_change_between_deployment_and_scale_reads_is_rejected():
+    # A later Scale snapshot must not bless an earlier, now-obsolete safe template.
+    scale = scale_object()
+    scale["metadata"]["resourceVersion"] = "43"
+    with pytest.raises(ScaleConflict):
+        validate_worker(worker_deployment(), scale)
+    class Kube:
+        patches = []
+        def deployment(self): return worker_deployment()
+        def scale(self): return scale
+        def set_replicas(self, *args): self.patches.append(args)
+    kube = Kube()
+    with pytest.raises(ScaleConflict):
+        sample(None, kube, ScalingConfig(), ScalingState(0), 60, apply=True)
+    assert not kube.patches
 
 
 def test_transport_rotates_token_and_uses_atomic_scale_preconditions(tmp_path):

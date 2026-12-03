@@ -69,6 +69,8 @@ def decide(config, state, queue, current, available, now, *, settled=True):
     if not settled:
         return Decision(current, "rollout_unsettled")
     if current < config.minimum:
+        if available < current:
+            return Decision(current, "capacity_unready")
         return Decision(config.minimum, "minimum")
     if queue.pending:
         desired = max(config.minimum, math.ceil((queue.pending + queue.leased) / config.tasks_per_worker))

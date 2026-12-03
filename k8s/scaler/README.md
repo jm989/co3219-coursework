@@ -30,7 +30,9 @@ Exactly one scaler runs initially (one replica, Recreate strategy). A session
 advisory lock permits one active scaler per namespace/database, including an
 accidentally started controller for another target. Losing the DB connection
 stops writes; reacquisition starts a fresh cooldown. Each scale PATCH tests the
-observed Kubernetes resourceVersion and replica count atomically; a conflict is
+observed Kubernetes resourceVersion and replica count atomically; the Deployment
+and Scale GETs must also share a resourceVersion so identity/resource validation
+cannot use an older template than the subsequent PATCH. A conflict is
 left for a fresh sample rather than overwriting an operator's change. An
 in-flight request remains subject to Kubernetes's optimistic concurrency; this
 is not a distributed fencing/consensus service. Idle checks are sampled, not a

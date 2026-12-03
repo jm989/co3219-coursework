@@ -160,6 +160,7 @@ class KubernetesScaleClient:
 def validate_worker(deployment, scale):
     spec = deployment["spec"]
     if (deployment["metadata"]["uid"] != scale["metadata"]["uid"]
+            or deployment["metadata"]["resourceVersion"] != scale["metadata"]["resourceVersion"]
             or spec["replicas"] != scale["spec"]["replicas"]):
         raise ScaleConflict()
     containers = spec["template"]["spec"]["containers"]
