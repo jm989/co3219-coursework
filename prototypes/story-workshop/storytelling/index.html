@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-backend="demo">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,10 @@
   section, aside { background: #fff; padding: 1.25rem; border: 1px solid #d6ded3; border-radius: .65rem }
   #prose { white-space: pre-wrap; overflow-wrap: anywhere; font: 1.18rem/1.65 Georgia, serif }
   textarea { display: block; box-sizing: border-box; width: 100%; margin: .3rem 0 .75rem; padding: .5rem; font: inherit }
+  input { box-sizing: border-box; max-width: 100%; padding: .45rem; font: inherit }
+  #story-tools { margin-bottom: 1rem }
+  #create-story { margin-top: 1rem }
+  [hidden] { display: none !important }
   button { background: #245044; border: 0; color: white; padding: .6rem 1rem; border-radius: .35rem; font: inherit; cursor: pointer }
   button:disabled { opacity: .55 }
   #status { min-height: 1.55rem; margin-bottom: 0 }
@@ -24,14 +28,31 @@
 </head>
 <body>
 <h1>Story Workshop</h1>
-<main>
+<p id="mode">Local demo</p>
+<section id="story-tools" hidden>
+  <form method="get" action="/">
+    <label for="story-id">Story ID</label>
+    <input id="story-id" name="story" size="36" maxlength="36" required>
+    <button>Open story</button>
+  </form>
+  <form id="create-story" hidden>
+    <h2>Start a story</h2>
+    <label for="title">Title</label>
+    <input id="title" maxlength="200" required>
+    <label for="seed">Opening text</label>
+    <textarea id="seed" maxlength="32000" rows="5"></textarea>
+    <button>Create story</button>
+    <p id="create-status" role="status"></p>
+  </form>
+</section>
+<main id="story-view">
 <section>
-  <h2>Committed story <small id="version"></small></h2>
+    <h2>Committed story <small id="version"></small></h2>
   <p id="prose">Loading story…</p>
-  <form>
+  <form id="round-form">
     <label for="prompt">What should happen next?</label>
     <textarea id="prompt" required maxlength="1000" rows="3"></textarea>
-    <button>Send request</button>
+    <button id="send-round" disabled>Send request</button>
     <p id="status" role="status"></p>
   </form>
 </section>
@@ -42,11 +63,33 @@
 </aside>
 </main>
 <script>
-const storyId = new URLSearchParams(location.search).get("story") || "demo";
+const persistent = document.documentElement.dataset.backend === "persistent";
+const storyId = new URLSearchParams(location.search).get("story") || (persistent ? "" : "demo");
 const base = "/api/stories/" + encodeURIComponent(storyId);
 const get = id => document.getElementById(id);
+const promptInput = get("prompt");
+const sendButton = get("send-round");
+const roundStorageKey = "story-workshop:pending:" + storyId;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const eventNames = {
+  proposal_requested: "Proposal requested",
+  proposal_recorded: "Proposal saved",
+  review_requested: "Independent review requested",
+  review_recorded: "Independent review saved",
+  round_committed: "Story version committed",
+  round_rejected: "Round rejected",
+  round_stale: "Round superseded",
+  round_failed: "Round failed"
+};
+const roundStates = {
+  queued: "Queued", running: "In progress", completed: "Committed",
+  rejected: "Rejected", stale: "Superseded", failed: "Failed"
+};
 let previous = "";
 let version = -1;
+let storyLoaded = false;
+let sending = false;
+let pending = null;
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -55,9 +98,21 @@ function element(tag, text) {
 }
 
 async function json(url, options) {
-  const response = await fetch(url, options);
-  const data = await response.json();
-  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed.");
+  let response;
+  try {
+    response = await fetch(url, {cache: "no-store", signal: AbortSignal.timeout(12000), ...options});
+  } catch {
+    throw new Error("Unable to reach Story Workshop. Check the connection and try again.");
+  }
+  const data = await response.json().catch(() => {
+    throw new Error("Story Workshop returned an unreadable response.");
+  });
+  if (!response.ok) {
+    const message = data?.error?.message ?? data?.detail;
+    const error = new Error(typeof message === "string" ? message : "Request failed.");
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -70,11 +125,16 @@ function showRounds(rounds) {
     const details = element("details", "");
     details.dataset.id = round.id;
     details.open = open.has(round.id) || (open.size === 0 && index === 0);
-    details.append(element("summary", round.id.slice(0, 8) + " · " + round.status +
-      (round.version ? " · v" + round.version : "")));
+    const status = persistent ? roundStates[round.status] ?? round.status : round.status;
+    details.append(element("summary", round.id.slice(0, 8) + " · " + status +
+      (round.version != null ? " · v" + round.version : "")));
     if (round.error) details.append(element("p", round.error));
     const list = element("ul", "");
     for (const event of round.events) {
+      if (persistent) {
+        list.append(element("li", eventNames[event.kind] ?? event.kind.replaceAll("_", " ")));
+        continue;
+      }
       const output = event.output;
       const title = event.state === "stale"
         ? "Story changed after v" + event.base_version + ". Regenerating."
@@ -103,36 +163,130 @@ async function refresh() {
       get("version").textContent = "· v" + story.version;
       get("prose").textContent = story.content;
     }
+    storyLoaded = true;
+    updateRoundForm();
     showRounds(rounds);
     const active = rounds.filter(round => ["queued", "running"].includes(round.status)).length;
     get("activity").textContent = active ? active + " round(s) in progress" :
       rounds.length ? "No rounds in progress." : "No storytelling rounds yet.";
   } catch (error) {
     get("activity").textContent = error.message;
+    if (!storyLoaded) get("prose").textContent = "Could not load the committed story.";
   } finally {
     setTimeout(refresh, 1500);
   }
 }
 
-document.querySelector("form").addEventListener("submit", async event => {
+function updateRoundForm() {
+  sendButton.disabled = sending || (!storyLoaded && !pending);
+  sendButton.textContent = pending && !sending ? "Retry request" : "Send request";
+  promptInput.readOnly = sending || Boolean(pending);
+}
+
+function newRequestKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
+    byte.toString(16).padStart(2, "0")).join("");
+}
+
+function clearPending() {
+  sessionStorage.removeItem(roundStorageKey);
+  pending = null;
+}
+
+get("round-form").addEventListener("submit", async event => {
   event.preventDefault();
-  const button = event.currentTarget.querySelector("button");
-  button.disabled = true;
+  if (sending || (!storyLoaded && !pending)) return;
+  const prompt = pending?.prompt ?? promptInput.value.trim();
+  if (!prompt) {
+    get("status").textContent = "Enter a storytelling request.";
+    return;
+  }
+  const headers = {"Content-Type": "application/json"};
+  if (persistent) {
+    try {
+      if (!pending) {
+        const request = {key: newRequestKey(), prompt};
+        sessionStorage.setItem(roundStorageKey, JSON.stringify(request));
+        pending = request;
+      }
+      headers["Idempotency-Key"] = pending.key;
+    } catch {
+      get("status").textContent = "Enable browser session storage before submitting a request.";
+      return;
+    }
+  }
+  sending = true;
+  updateRoundForm();
   get("status").textContent = "Sending…";
   try {
     const round = await json(base + "/rounds", {
-      method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({prompt: get("prompt").value})
+      method: "POST", headers,
+      body: JSON.stringify({prompt})
     });
-    get("status").textContent = "Queued round " + round.id.slice(0, 8) + ".";
-    get("prompt").value = "";
+    if (!round || typeof round.id !== "string" || (persistent && !uuid.test(round.id))) {
+      throw new Error("The API did not return a valid round ID.");
+    }
+    if (persistent) clearPending();
+    get("status").textContent = "Request recorded for round " + round.id.slice(0, 8) + ".";
+    promptInput.value = "";
   } catch (error) {
-    get("status").textContent = error.message;
+    const definiteError = error.status >= 400 && error.status < 500 &&
+      ![408, 425, 429].includes(error.status);
+    if (pending && definiteError) clearPending();
+    get("status").textContent = pending
+      ? error.message + " The request may already have been queued. Retry this same request."
+      : error.message;
   } finally {
+    sending = false;
+    updateRoundForm();
+  }
+});
+
+if (persistent) {
+  get("mode").textContent = "Persistent Story API";
+  get("story-tools").hidden = false;
+  get("story-id").value = storyId;
+  if (!uuid.test(storyId)) {
+    get("story-view").hidden = true;
+    get("create-story").hidden = false;
+    if (storyId) get("create-status").textContent = "Enter the full story ID to open an existing story.";
+  } else {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(roundStorageKey));
+      if (saved && /^[0-9a-f]{32}$/.test(saved.key) && typeof saved.prompt === "string") {
+        pending = saved;
+        promptInput.value = saved.prompt;
+        get("status").textContent = "A previous request has no confirmed receipt. Retry it to check its status.";
+      }
+    } catch {
+      get("status").textContent = "Browser session storage is unavailable.";
+    }
+    updateRoundForm();
+  }
+}
+
+get("create-story").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector("button");
+  if (button.disabled) return;
+  button.disabled = true;
+  get("create-status").textContent = "Creating story…";
+  try {
+    const story = await json("/api/stories", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({title: get("title").value, content: get("seed").value, facts: []})
+    });
+    if (!story || !uuid.test(story.id)) throw new Error("The API did not return a valid story ID.");
+    location.assign("/?story=" + encodeURIComponent(story.id));
+    return;
+  } catch (error) {
+    get("create-status").textContent = error.message +
+      (error.status >= 400 && error.status < 500 ? "" : " Story creation could not be confirmed.");
     button.disabled = false;
   }
 });
-refresh();
+
+if (!persistent || uuid.test(storyId)) refresh();
 </script>
 </body>
 </html>

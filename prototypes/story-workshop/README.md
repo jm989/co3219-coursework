@@ -31,7 +31,49 @@ The coordinator enqueues the request and reads the latest story and version when
 
 One consumer dispatches worker requests serially to accommodate the single inference host. Up to eight rounds can wait in the queue. Worker health endpoints allow process checks, and task events show assignment, completion and failure. Duplicate request results are cached per worker process for the most recent 32 tasks. The demo coordinator restarts with an empty queue and the seed story.
 
-## Live inference and backend
+## Persistent Story API mode
+
+Use the same UI with an existing authoritative Story API. From this directory
+with the virtual environment active, select the private API origin that the
+Workshop process can reach and run the persistent entry point. For an isolated
+Story API listening locally on port 8000:
+
+```sh
+STORY_API_URL=http://127.0.0.1:8000 \
+  python -m uvicorn storytelling.persistent:create_app --factory --host 127.0.0.1 --port 8081
+```
+
+Open [Story Workshop](http://127.0.0.1:8081/). Create a story or enter the UUID
+of an existing one. Share its `?story=<uuid>` URL with the other browser
+sessions. The Workshop proxies only story creation, story reads, and round
+submission/listing to the configured API. The API and its coordinator own story
+state, task dispatch and inference. Keep the proxy on loopback or inside the
+approved private deployment boundary because the Story API assumes private
+network access. On K3s, use the existing private Story API Service as the origin.
+
+The page polls committed text/version and persisted round events. If a round
+submission loses its response, retry from the same tab. The page retains the
+original prompt and idempotency key across reloads of that session until it
+receives a receipt or definitive rejection. Story creation uses the API's
+non-idempotent create endpoint and is never automatically retried.
+
+To run the optional automated browser check with fixed-response fixtures:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python -m pytest -q tests/test_persistent_browser.py
+```
+
+For live validation, open the same story in two browser sessions, submit a
+round and verify both see the same committed text and version. Open a fresh
+session and compare its history. Check a rejected or failed round and confirm
+its activity is visible while the committed text is unchanged. During a
+coordinated restart check, reload after the API recovers and compare the
+committed version and round activity. Record browser evidence separately
+from HTTP-only and fixed-response checks.
+
+## Prototype inference
 
 After confirming Ollama's current address and installed model from cloud3, set `INFERENCE_MODE=ollama`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` and optionally `OLLAMA_TIMEOUT` on the three workers. The settings in [.env.example](.env.example) can be exported by a shell or injected by the deployment. If Ollama reports that structured output is unavailable, the client includes the schema in the prompt and still validates the returned JSON. Each model call has a bounded deadline and can retry once on connection, timeout, or selected transient HTTP errors. The worker limits inference to one active request per process. Keep one coordinator when using the current design. The mock remains the default.
 
