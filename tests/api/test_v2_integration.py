@@ -222,3 +222,41 @@ def test_approval_before_deadline_cannot_commit_after_lock_wait(client, admin, p
     assert view['status'] == 'failed'
     response = client.post(f'/v2/tasks/{task["task_id"]}/result', json=body)
     assert response.status_code == 200 and response.json() == receipt
+
+
+def test_concurrent_cross_version_claims_share_one_worker_lease(client, admin, postgres):
+    _, v2_round = create(client)
+    v1_story = client.post('/api/stories', json={'title': 'v1', 'content': 'Before.', 'facts': []}).json()
+    response = client.post(f'/api/stories/{v1_story["id"]}/rounds', headers={'Idempotency-Key': str(uuid4())}, json={'prompt': 'Continue.'})
+    assert response.status_code == 202
+    v1_round = response.json()['id']
+    tick(postgres, v1_round)
+    tick(postgres, v2_round)
+    import threading
+    gate = threading.Barrier(2)
+    def compete(version):
+        gate.wait(timeout=5)
+        if version == 1:
+            return client.post('/v1/tasks/claim', json={'worker_id': 'same-identity', 'capabilities': ['propose']})
+        return claim(client, 'same-identity', 'contribute:plot')
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(compete, [1, 2]))
+    assert sorted(r.status_code for r in responses) == [200, 204]
+    assert admin.execute("SELECT count(*) FROM storytelling.tasks WHERE worker_id=%s AND status='leased' AND lease_expires_at>clock_timestamp()", ('same-identity',)).fetchone()[0] == 1
+
+
+def test_migration_replay_preserves_v1_and_runtime_grants(client, admin, postgres):
+    story = client.post('/api/stories', json={'title': 'legacy', 'content': 'Before migration replay.', 'facts': []}).json()
+    prior = admin.execute('SELECT id, version, content, facts FROM storytelling.stories WHERE id=%s', (story['id'],)).fetchone()
+    migration = ROOT / 'migrations/005_three_role_v2.sql'
+    pg_bin = Path('/opt/homebrew/opt/postgresql@17/bin')
+    for _ in range(2):
+        subprocess.run([str(pg_bin / 'psql'), '-X', '-v', 'ON_ERROR_STOP=1', '-f', str(migration)],
+                       env=postgres['env'] | {'PGUSER': postgres['admin']['user'], 'PGPASSWORD': ''},
+                       check=True, capture_output=True, text=True, timeout=15)
+    assert admin.execute('SELECT id, version, content, facts FROM storytelling.stories WHERE id=%s', (story['id'],)).fetchone() == prior
+    assert admin.execute('SELECT count(*) FROM storytelling.schema_migrations WHERE version=5').fetchone()[0] == 1
+    for table in ('v2_generation_starts', 'v2_results', 'v2_events'):
+        grants = admin.execute("SELECT has_table_privilege('story_app',%s,'SELECT'), has_table_privilege('story_app',%s,'INSERT'), has_table_privilege('story_app',%s,'UPDATE'), has_table_privilege('story_app',%s,'DELETE')", (f'storytelling.{table}',) * 4).fetchone()
+        assert grants == (True, True, False, False)
+    assert not admin.execute("SELECT has_table_privilege('story_app','storytelling.schema_migrations','SELECT')").fetchone()[0]
