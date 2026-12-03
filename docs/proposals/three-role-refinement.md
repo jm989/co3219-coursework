@@ -15,8 +15,8 @@ submission replay and version checks are described in the approved contract.
 The pilot worker defaults to continuity; prototype role helpers are separate
 from the durable path. `round_events` currently has `UNIQUE(round_id,kind)`
 (`migrations/004_round_outcomes.sql`), so repeated stage events need a reviewed
-forward migration. The deployed pilot continues to use v1 until a coordinated
-upgrade; a document merge does not approve the extension.
+forward migration. The deployed backend uses v1 and the proposed worker pilot targets v1; the
+pilot deployment remains pending. A document merge does not approve the extension.
 
 ## Proposed workflow and bounds
 

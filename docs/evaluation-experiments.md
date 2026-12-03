@@ -44,8 +44,10 @@ source and worker count is operator-declared; corroborate independently.
 | Application backup | After accepted real versions exist, take an agreed private backup and restore into an isolated, new database using the existing backup instructions. | Record source/backup identity and checksums, restore commands and compare selected canonical story, facts, versions and audit counts. Never restore over live data. This verifies that backup/restore instance, not automatic failover. |
 
 For each scenario define the exact target and a case-specific stop condition
-before starting. Abort on unexpected shared impact, lost authority, missing
-collector, inability to restore, inconsistent versions or operator request.
+before starting. For the authority-unavailable scenario, agree an outage duration and scope limit
+in advance; abort if either is exceeded. Abort on unexpected shared impact,
+unplanned authority loss, missing collector, inability to restore, inconsistent
+versions or operator request.
 Stop new workload, preserve partial evidence, and restore the agreed prior
 replicas/configuration or connectivity through the named operator; verify
 readiness and canonical state before declaring the window closed. Do not infer
