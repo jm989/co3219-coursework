@@ -260,3 +260,32 @@ def test_migration_replay_preserves_v1_and_runtime_grants(client, admin, postgre
         grants = admin.execute("SELECT has_table_privilege('story_app',%s,'SELECT'), has_table_privilege('story_app',%s,'INSERT'), has_table_privilege('story_app',%s,'UPDATE'), has_table_privilege('story_app',%s,'DELETE')", (f'storytelling.{table}',) * 4).fetchone()
         assert grants == (True, True, False, False)
     assert not admin.execute("SELECT has_table_privilege('story_app','storytelling.schema_migrations','SELECT')").fetchone()[0]
+
+
+def test_expired_v1_lease_released_for_v2_claim(client, admin, postgres):
+    _, rid = create(client)
+    v1 = client.post('/api/stories', json={'title': 'old', 'content': 'Seed.', 'facts': []}).json()
+    r = client.post(f'/api/stories/{v1["id"]}/rounds', headers={'Idempotency-Key': str(uuid4())}, json={'prompt': 'Continue.'})
+    tick(postgres, r.json()['id'])
+    tick(postgres, rid)
+    first = client.post('/v1/tasks/claim', json={'worker_id': 'same-identity', 'capabilities': ['propose']}).json()
+    admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['task_id'],))
+    result = claim(client, 'same-identity', 'contribute:plot')
+    if result.status_code == 204:
+        result = claim(client, 'same-identity', 'contribute:plot')
+    assert result.status_code == 200 and result.json()['round_id'] == rid, result.text
+
+
+def test_expired_second_lease_exhausts_without_commit(client, admin, postgres):
+    story, rid = create(client)
+    tick(postgres, rid)
+    first = claim(client, 'expired-one', 'contribute:plot').json()
+    admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['task_id'],))
+    second = claim(client, 'expired-two', 'contribute:plot').json()
+    assert second['attempt'] == 2
+    admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (second['task_id'],))
+    tick(postgres, rid)
+    status = client.get(f'/api/stories/{story["id"]}/rounds/{rid}').json()
+    assert status['status'] == 'failed'
+    assert claim(client, 'expired-three', 'contribute:plot').status_code == 204
+    assert_history(admin, story, rid, 0)
