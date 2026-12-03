@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from story_api.database import database
 from story_api.errors import ApiError
 from story_api.round_state import event, finish
+from story_api.v2_coordinator import step as v2_step
 
 ROUND_TIMEOUT_SECONDS = 900
 TERMINAL = {"committed", "rejected", "stale", "failed"}
@@ -34,6 +35,9 @@ def step(db, rid):
     if r["status"] in TERMINAL:
         return outcome(db,rid)
     db.execute("UPDATE storytelling.rounds SET last_checked_at=clock_timestamp() WHERE id=%s", (rid,))
+    if r["workflow"] == "three-role-v2":
+        v2_step(db, story, r)
+        return outcome(db, rid)
     expired = db.execute("SELECT clock_timestamp() > %s + %s::interval AS expired",
                          (r["created_at"], f"{ROUND_TIMEOUT_SECONDS} seconds")).fetchone()["expired"]
     if expired:

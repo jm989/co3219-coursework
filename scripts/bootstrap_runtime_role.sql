@@ -36,7 +36,8 @@ GRANT USAGE ON SCHEMA storytelling TO story_app;
 GRANT SELECT, INSERT, UPDATE ON storytelling.stories, storytelling.rounds,
     storytelling.tasks TO story_app;
 GRANT SELECT, INSERT ON storytelling.story_versions, storytelling.submissions,
-    storytelling.proposals, storytelling.reviews, storytelling.task_leases, storytelling.round_events TO story_app;
+    storytelling.proposals, storytelling.reviews, storytelling.task_leases, storytelling.round_events,
+    storytelling.v2_generation_starts, storytelling.v2_results, storytelling.v2_events TO story_app;
 
 -- No runtime access to schema_migrations; no DELETE/TRUNCATE/DDL privileges.
 -- Future tables receive NO automatic grant. Review/reapply this explicit list

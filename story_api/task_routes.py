@@ -164,6 +164,8 @@ def record_result(db, task_id, body):
     story = db.execute("SELECT id,version FROM storytelling.stories WHERE id=%s FOR UPDATE",
                        (parent["story_id"],)).fetchone()
     task = db.execute(TASK, (task_id,)).fetchone()
+    if task["type"] == "v2":
+        raise ApiError(404, "task_not_found", "Task does not exist.")
     if task["status"] == "completed":
         raise ApiError(409, "task_completed", "Task already has a recorded result.")
     if obsolete(task, story):

@@ -13,6 +13,11 @@ def check_ready(db):
         "SELECT id,expires_at FROM storytelling.task_leases LIMIT 0",
         "SELECT outcome_code,last_checked_at FROM storytelling.rounds LIMIT 0",
         "SELECT id,payload FROM storytelling.round_events LIMIT 0",
+        "SELECT workflow,deadline FROM storytelling.rounds LIMIT 0",
+        "SELECT stage_key,required_capability,stage_input FROM storytelling.tasks LIMIT 0",
+        "SELECT lease_id FROM storytelling.v2_generation_starts LIMIT 0",
+        "SELECT id,result FROM storytelling.v2_results LIMIT 0",
+        "SELECT id,stage_key,attempt FROM storytelling.v2_events LIMIT 0",
     ]:
         db.execute(query)
 

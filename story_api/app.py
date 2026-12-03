@@ -1,6 +1,6 @@
 """Short database transactions; no in-memory canonical state or demo fallback."""
 from datetime import timezone
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 import psycopg
@@ -16,6 +16,7 @@ from story_api.database import database as connect_database
 from story_api.validation import DatabaseText, ShortText
 from story_api.task_routes import register_task_routes
 from story_api.readiness import check_ready
+from story_api.v2_routes import register_v2_routes
 
 STATUS = {"pending": "queued", "running": "running", "committed": "completed",
           "rejected": "rejected", "stale": "stale", "failed": "failed"}
@@ -31,6 +32,7 @@ class StoryInput(BaseModel):
 class RoundInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     prompt: Annotated[ShortText, Field(max_length=1000)]
+    workflow: Literal["v1", "three-role-v2"] = "v1"
 
 
 def create_app(conninfo: str = "") -> FastAPI:
@@ -100,7 +102,9 @@ def create_app(conninfo: str = "") -> FastAPI:
                      idempotency_key: Annotated[str, Header(min_length=1, max_length=128)]):
         if not idempotency_key.isascii() or any(ord(c) < 33 or ord(c) > 126 for c in idempotency_key):
             raise ApiError(422, "invalid_request", "Idempotency-Key must contain 1–128 visible ASCII characters.")
-        payload = body.model_dump()
+        payload = {"prompt": body.prompt}
+        if body.workflow != "v1":
+            payload["workflow"] = body.workflow
         with database() as db:
             current = story(db, story_id, lock=True)
             # Serialise per story across processes; replay precedes busy/version checks.
@@ -117,9 +121,9 @@ def create_app(conninfo: str = "") -> FastAPI:
                     raise ApiError(409, "story_busy", "Story already has an active round.")
                 rid = uuid4()
                 db.execute("""INSERT INTO storytelling.rounds
-                    (id,story_id,base_version,request,request_key,request_payload)
-                    VALUES (%s,%s,%s,%s,%s,%s)""",
-                    (rid, story_id, current["version"], body.prompt, idempotency_key, Jsonb(payload)))
+                    (id,story_id,base_version,request,request_key,request_payload,workflow,deadline)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s, CASE WHEN %s='three-role-v2' THEN clock_timestamp()+interval '900 seconds' ELSE NULL END)""",
+                    (rid, story_id, current["version"], body.prompt, idempotency_key, Jsonb(payload), body.workflow, body.workflow))
         # This is a stable acceptance receipt; GET reports the current state.
         return {"id": rid, "status": "queued"}
 
@@ -155,6 +159,7 @@ def create_app(conninfo: str = "") -> FastAPI:
             return round_view(db, row)
 
     register_task_routes(app, database)
+    register_v2_routes(app, database)
     return app
 
 
