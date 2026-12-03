@@ -26,15 +26,17 @@ git status --short --branch
 git rev-parse HEAD
 ```
 
-Choose a unique image tag containing the full reviewed source SHA. With Docker
-Buildx available on the agreed build host:
+Choose a unique image tag containing the full reviewed source SHA. On Jayden's
+Mac, start the saved builder profile first. These commands explicitly select its
+Docker context; another agreed build host must select its own equivalent context:
 
 ```bash
+colima start co3219-build
 source_sha=$(git rev-parse HEAD)
 image="co3219-story-api:git-$source_sha"
-docker buildx build --platform linux/arm64 --load -f story_api/Dockerfile -t "$image" .
-docker image inspect "$image"
-docker save --output co3219-story-api.tar "$image"
+docker --context colima-co3219-build buildx build --platform linux/arm64 --load -f story_api/Dockerfile -t "$image" .
+docker --context colima-co3219-build image inspect "$image"
+docker --context colima-co3219-build save --output co3219-story-api.tar "$image"
 shasum -a 256 co3219-story-api.tar
 ```
 
