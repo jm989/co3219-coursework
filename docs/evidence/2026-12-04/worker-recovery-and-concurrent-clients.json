@@ -1,0 +1,81 @@
+{
+  "source": "Sanitised from guarded deletion checkpoint, selected old-lease request, same-story client checkpoint and PR76 read-only API/SQL reconciliation. SQL observer used admin SELECT.",
+  "source_sha256": {
+    "controlled-worker-20261204-0236.json": "d41accfda9fcb13cb254a6c72f3339a9bf993afb7cdd6a67ff70ca9ce1841805",
+    "old-lease-denial-20261204.json": "3c6183a149e975c0580f7c729bb2bef6d61ccd14bb6fd00f2629ac4cbd690baa",
+    "recovery-and-concurrency-verified-0241.json": "8ca74e42e00d3cb5a5ba21b1fb2e1118e90d13d79f61121fcf7f972c2358e2e2",
+    "clients-20261204-0231.json": "f02394612b1300ece248ca8c2a6cab91e37ec2486e9c265fe65d7cf74d04c25f"
+  },
+  "controlled_worker": {
+    "story_id": "7e68d53d-e6c2-4cf4-93ba-b321b4177ad8",
+    "round_id": "5fcb52ea-818b-4124-93db-8bed4072fa2d",
+    "task_id": "46152c4b-2c6e-4085-85fd-dd1f4c411e10",
+    "guard_observed_at": "2026-12-04T02:35:03.769729+00:00",
+    "generation_started_at": "2026-12-04T02:35:03.562039+00:00",
+    "delete_started_at": "2026-12-04T02:35:03.777+00:00",
+    "delete_finished_at": "2026-12-04T02:35:03.856+00:00",
+    "delete_exit_code": 0,
+    "leases": [
+      {
+        "lease_id": "387230da-2824-4fb4-9a9d-00415494aa4d",
+        "task_id": "46152c4b-2c6e-4085-85fd-dd1f4c411e10",
+        "worker_id": "fbf4d5dc-cf30-4af0-9fc1-b046c1c55ffe-5286d3ec-40c8-47d0-a3c9-cf16420da315",
+        "created_at": "2026-12-04T02:35:03.253777+00:00",
+        "expires_at": "2026-12-04T02:40:03.253777+00:00"
+      },
+      {
+        "lease_id": "c59d5cf8-c62f-4edd-9cf1-744a0d459ba8",
+        "task_id": "46152c4b-2c6e-4085-85fd-dd1f4c411e10",
+        "worker_id": "7edaace7-2b30-4de1-995b-a0f1e8691361-865b5611-9d6b-43fc-91ad-b6cf0cacbb93",
+        "created_at": "2026-12-04T02:40:06.057044+00:00",
+        "expires_at": "2026-12-04T02:45:06.057044+00:00"
+      }
+    ],
+    "plot_task_status": "completed",
+    "plot_task_attempts": 2,
+    "plot_submission_count": 1,
+    "expiry_to_reassignment_seconds": 2.803267,
+    "old_lease_generation_start_http_status": 409,
+    "old_lease_generation_start_error": "lease_expired",
+    "old_lease_denial_observed_at": "2026-12-04T02:40:25.561534+00:00"
+  },
+  "same_story_clients": {
+    "statuses": [
+      202,
+      409
+    ],
+    "busy_error": "story_busy",
+    "concurrent_request_started_at": "2026-12-04T02:30:07.411+00:00"
+  },
+  "reconciled_cases": [
+    {
+      "story_id": "decd3ee8-ae79-4ea7-ac7e-25df24dcb5ba",
+      "round_id": "89880fa3-3563-49a5-9ce6-35b896cea657",
+      "status": "completed",
+      "version": 1,
+      "api_integrity": "passed",
+      "commit_events": 1,
+      "database_status": "passed",
+      "history_rows": 2,
+      "round_commit_rows": 1
+    },
+    {
+      "story_id": "7e68d53d-e6c2-4cf4-93ba-b321b4177ad8",
+      "round_id": "5fcb52ea-818b-4124-93db-8bed4072fa2d",
+      "status": "completed",
+      "version": 1,
+      "api_integrity": "passed",
+      "commit_events": 1,
+      "database_status": "passed",
+      "history_rows": 2,
+      "round_commit_rows": 1
+    }
+  ],
+  "limits": [
+    "Pod replacement, not node failure or physical storage loss.",
+    "Expired old lease was tested via generation-start, not a fabricated result submission.",
+    "Generation starts are not independently counted model calls.",
+    "One same-story concurrent request received busy; no claim that both submitted rounds committed.",
+    "Guard in earlier attempt aborted deletion; the recorded successful fault is the separate controlled worker case."
+  ]
+}
