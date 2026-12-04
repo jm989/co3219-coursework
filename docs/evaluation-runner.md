@@ -1,10 +1,30 @@
 # Workload evaluation runner (Jayden, issues #18/#19)
 
-`python -m story_api.evaluate` submits one proposal/review round per fresh,
-labelled story. It measures concurrent API workloads without claiming tasks,
+`python -m story_api.evaluate` submits one round per fresh, labelled story.
+The default workflow is the v1 proposal/review slice. It measures concurrent API workloads without claiming tasks,
 calling Ollama, controlling workers or changing Kubernetes resources. It uses the
 existing API and coordinator. An independent reviewer must be available: declare
 at least two distinct total workers for the current workflow.
+
+## Three-role v2 option
+
+Use `--workflow three-role-v2` explicitly for a v2 workload; omitting it retains
+v1. Declare at least three total workers with `--workers` for v2 and confirm the
+actual role/capability configuration independently. The option adds the workflow
+to each round request, including retries, and records it as operator-declared
+context. It does not select or deploy workers. With `--verify-db`, the evaluator
+checks persisted workflow, bounded tasks/leases/starts, stored contribution and
+candidate lineage, independent reviews, canonical history and the selected
+approved candidate. Starts are server records, not independent proof of the
+number of model calls. Rejected and failed cases may have partial stage records;
+all terminal cases must have no active tasks. Without `--verify-db`, database
+integrity is reported as not requested rather than inferred from HTTP.
+
+This local tooling change does not perform a live workload. The coordinated
+window, v2 rollout and verified worker capabilities remain prerequisites. The
+standalone evaluator can be copied into the API pod as described below after
+checking the exact merged source hash; copying/running it requires the agreed
+operator window and does not upgrade the deployed application image.
 
 ## Verified scope
 
