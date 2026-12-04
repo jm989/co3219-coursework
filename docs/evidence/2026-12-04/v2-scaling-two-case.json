@@ -1,0 +1,187 @@
+{
+  "source": "Sanitised evaluator and scaler observations; source artifacts retained privately",
+  "source_sha256": {
+    "results.json": "31b33ee14bb83e9611417fa7bec2019c5f9dbe408c910cd8d71275b586480635",
+    "resources.txt": "6d05f9bf47d781e589ffb9c60bf00527b915152ac9a0a3aece17d8537392267e",
+    "scaler-log.jsonl": "ca7c9313d6c09cbb0384e65f7702be0ae6d94b092a21aa3db15ce76f049160da",
+    "plot-identities.jsonl": "7cec5936d3a65f88e2e4c0ce5a231f11f6f4f138d59b31f2c01fffc4c3e59a1c",
+    "scale-up-pods.txt": "955d4764048704ea3a4794f01f8d5a436bd88033bd68799bfa7b8442652e89a3"
+  },
+  "run_id": "b418187c-811f-4494-b4a7-66b3088bd9ab",
+  "context": {
+    "environment": "k3s",
+    "inference": "real",
+    "stories": 2,
+    "concurrency": 2,
+    "workers": 3,
+    "model": "qwen3.8:27b",
+    "application_commit": "6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+    "workflow": "three-role-v2"
+  },
+  "context_independently_verified": false,
+  "context_note": "Declared worker count is starting fleet size; scale-up pod observation shows four Ready workers.",
+  "workload_started_at": "2026-12-04T02:25:53.608+00:00",
+  "workload_finished_at": "2026-12-04T02:27:35.665+00:00",
+  "preflight_api": {
+    "status": "ready",
+    "checked_at": "2026-12-04T02:25:53.400+00:00"
+  },
+  "postflight_api": {
+    "status": "ready",
+    "checked_at": "2026-12-04T02:27:35.672+00:00"
+  },
+  "summary": {
+    "requested_cases": 2,
+    "attempted_cases": 2,
+    "outcomes": {
+      "completed": 2
+    },
+    "integrity": {
+      "passed": 2
+    },
+    "completed_rounds": 2,
+    "successful_rounds": 2,
+    "workload_wall_seconds": 102.0553622840016,
+    "completed_rounds_per_second": 0.019597206410716196,
+    "successful_rounds_per_second": 0.019597206410716196,
+    "workload_http_requests": 198,
+    "round_latency_seconds": {
+      "count": 2,
+      "min": 89.9207558220005,
+      "max": 102.0221171239973,
+      "mean": 95.9714364729989,
+      "p50": 89.9207558220005,
+      "p95": 102.0221171239973,
+      "percentile_method": "nearest_rank"
+    },
+    "server_round_seconds": {
+      "count": 2,
+      "min": 89.375951,
+      "max": 101.7589,
+      "mean": 95.5674255,
+      "p50": 89.375951,
+      "p95": 101.7589,
+      "percentile_method": "nearest_rank"
+    },
+    "initial_task_queue_wait_seconds": {
+      "count": 10,
+      "min": 0.154658,
+      "max": 18.863345,
+      "mean": 4.3047491,
+      "p50": 0.709695,
+      "p95": 18.863345,
+      "percentile_method": "nearest_rank"
+    },
+    "sql_verified_cases": 2,
+    "timeouts_do_not_cancel_server_work": true
+  },
+  "cases": [
+    {
+      "index": 0,
+      "story_id": "0627b017-2e7a-4f07-856c-5b16b823198c",
+      "round_id": "f618092a-5ef8-49b0-8278-aa3d2825932a",
+      "outcome": "completed",
+      "integrity": "passed",
+      "final_version": 1,
+      "round_latency_seconds": 102.0221171239973,
+      "server_round_seconds": 101.7589,
+      "database_status": "passed",
+      "history_rows": 2,
+      "round_commit_rows": 1
+    },
+    {
+      "index": 1,
+      "story_id": "6540c3c8-0a4f-459e-8bdb-df002b48026d",
+      "round_id": "f672b07e-9a8c-4f19-8c0b-6c5187fbed0f",
+      "outcome": "completed",
+      "integrity": "passed",
+      "final_version": 1,
+      "round_latency_seconds": 89.9207558220005,
+      "server_round_seconds": 89.375951,
+      "database_status": "passed",
+      "history_rows": 2,
+      "round_commit_rows": 1
+    }
+  ],
+  "scaler_config": {
+    "target": "story-worker-v2-plot",
+    "min_replicas": 1,
+    "max_replicas": 2,
+    "interval_seconds": 5,
+    "cooldown_seconds": 15,
+    "workflow": "three-role-v2",
+    "apply": true
+  },
+  "applied_decisions": [
+    {
+      "at": "2026-12-04T02:25:58.519092+00:00",
+      "target": "story-worker-v2-plot",
+      "queue": {
+        "pending": 1,
+        "leased": 1,
+        "pending_reviews": 0,
+        "oldest_seconds": 4.391951
+      },
+      "current": 1,
+      "available": 1,
+      "desired": 2,
+      "reason": "pending_work",
+      "mode": "apply",
+      "applied": true
+    },
+    {
+      "at": "2026-12-04T02:27:54.198551+00:00",
+      "target": "story-worker-v2-plot",
+      "queue": {
+        "pending": 0,
+        "leased": 0,
+        "pending_reviews": 0,
+        "oldest_seconds": 0.0
+      },
+      "current": 2,
+      "available": 2,
+      "desired": 1,
+      "reason": "idle",
+      "mode": "apply",
+      "applied": true
+    }
+  ],
+  "distinct_plot_worker_ids": [
+    "fbf4d5dc-cf30-4af0-9fc1-b046c1c55ffe-5286d3ec-40c8-47d0-a3c9-cf16420da315",
+    "da7441cf-1524-4e1c-be81-761955a1b6dd-0e376cee-57ae-46af-aaec-d3596a7f6b44"
+  ],
+  "peak_pod_observation": {
+    "ready_workers": 4,
+    "plot_workers": 2,
+    "image_config_sha256": "a5609ec0948f0c5c2d8cdc8950fd219e9028040f1b70b0cd7394d995c47081a7"
+  },
+  "node_metrics": {
+    "cloud1": {
+      "samples": 7,
+      "cpu_millicores_min": 183,
+      "cpu_millicores_max": 328,
+      "memory_mib_min": 1986,
+      "memory_mib_max": 2038
+    },
+    "cloud2": {
+      "samples": 7,
+      "cpu_millicores_min": 14,
+      "cpu_millicores_max": 23,
+      "memory_mib_min": 1025,
+      "memory_mib_max": 1026
+    },
+    "cloud3": {
+      "samples": 7,
+      "cpu_millicores_min": 66,
+      "cpu_millicores_max": 131,
+      "memory_mib_min": 1256,
+      "memory_mib_max": 1282
+    }
+  },
+  "limitations": [
+    "Two cases, concurrency two, uncontrolled model warmth; no causal speedup inference.",
+    "Baseline included one failed case and worker format errors/restarts and lease waiting.",
+    "Kubernetes node metrics exclude separate inference host.",
+    "Distinct identities and SQL integrity do not alone prove every exclusive-claim scenario."
+  ]
+}
