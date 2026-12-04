@@ -1,0 +1,50 @@
+{
+  "sources_sha256": {
+    "measured-lease-audit-20261204.json": "52dfe9ad3d5d1382a50343fcba87f5fba5ed0e2c5641546c01ced2a6ec2902ac",
+    "audit-measured-leases.sql": "decbd6ce291e7b12e4a73f62b6c5e9670bb7a35bcdf310d53b81abd165aa1b5f",
+    "policy-result-replay-observation.json": "fd7f925866cfb7e00366986eb878dbbf8c7bdc72b732805ee23e03823cf22d26",
+    "replay-and-outage-sql-20261204.json": "1a79298619fb40ddafe74e89a300186cc98dd89b93b00309beedf515076bfe45"
+  },
+  "lease_audit": {
+    "selected_tasks": 20,
+    "selected_leases": 20,
+    "selected_submissions": 20,
+    "selected_results": 20,
+    "audited_cross_round_intervals": 32,
+    "inconsistent_intervals": 0,
+    "same_worker_overlaps": 0,
+    "same_task_overlaps": 0,
+    "duplicate_task_submissions": 0,
+    "result_submission_identity_mismatches": 0
+  },
+  "audit_scope": "Four selected policy/fixed-four rounds; selected worker intervals in bounded cross-round time window. Ends reconstructed as earlier of expiry and submission created_at.",
+  "replay": {
+    "created_at": "2026-12-04T02:51:47.979538+00:00",
+    "source_sha256": "6cfe102171cbff7cab184ddc477e73290574db38f358fbfbd47f8d00f050ff13",
+    "task_id": "b60e6ecd-1634-4098-8feb-bd38b1a0edcc",
+    "submission_id": "56b1a2f2-6fac-4669-b29e-9b398928e397",
+    "story_id": "0627b017-2e7a-4f07-856c-5b16b823198c",
+    "state": "observed",
+    "before_version": 1,
+    "before_content_sha256": "ae7182aec0d0d885ac321ff52914970bd671859c1756eb16fd5e9bd3b6b06474",
+    "http_status": 200,
+    "acknowledgement_matches": true,
+    "after_version": 1,
+    "canonical_unchanged": true,
+    "after_content_sha256": "ae7182aec0d0d885ac321ff52914970bd671859c1756eb16fd5e9bd3b6b06474",
+    "finished_at": "2026-12-04T02:51:48.128210+00:00"
+  },
+  "sql_reconciliation": {
+    "outage_request_rounds": 0,
+    "replayed_task_submissions": 1,
+    "replayed_task_results": 1,
+    "replayed_story_history": 2,
+    "replayed_round_commits": 1
+  },
+  "limitations": [
+    "submissions.created_at records transaction start; reconstructed interval end is not the acceptance commit timestamp, so this is a bounded retrospective audit rather than direct continuous exclusivity proof.",
+    "Existing partial unique database index and local concurrency tests provide separate supporting coverage.",
+    "Replay used an exact previously stored request and submission ID; private payload is excluded.",
+    "Outage request round count zero concerns the recorded selected-client test, not global database availability."
+  ]
+}
