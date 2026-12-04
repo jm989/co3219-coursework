@@ -1,0 +1,12 @@
+{
+  "story_id": "7a88618b-1b1e-4f04-8cde-aa466377a4e6",
+  "observation": "Fresh isolated browser opened persistent UI using existing story URL. Browser GET of UI proxy story endpoint returned 200, version 1; full 957-character API content was present in visible page text, and heading showed Committed story \u00b7 v1. The round list showed a committed v1 round.",
+  "method": "Browser GET only; no new story or round submission.",
+  "browser": "agent-browser isolated session",
+  "screenshot_sha256": "82942400028dc1f2317053df17e35de4c829e4ce2f9a2acb3b9ae6a41d7a9243",
+  "screenshot_storage": "private local artifact outside Git",
+  "limits": [
+    "One fresh reader on one existing story; not a concurrent multi-user or model quality test.",
+    "API read was through the persistent UI proxy."
+  ]
+}
