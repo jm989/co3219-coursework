@@ -1,0 +1,138 @@
+{
+  "source": "Evaluator results and external timestamped Kubernetes resource samples; metadata sanitised, no request keys or narrative text",
+  "results_sha256": "303b3790c9f98f65c98ef8b2ac3ce19b1e1056c332a010a92df42406d60cc716",
+  "resources_sha256": "d7a6182128ad62898a662df1aaa35e472f0792323afbd9f916d8bbe5a1baf5b7",
+  "run_id": "8e3ea60e-dbee-4ed0-bd49-ac8522553138",
+  "operator_declared_context": {
+    "environment": "k3s",
+    "inference": "real",
+    "stories": 2,
+    "concurrency": 2,
+    "workers": 3,
+    "model": "qwen3.8:27b",
+    "application_commit": "6c98fa33228e5c80dd7111755b1be9b2e7ce7577",
+    "workflow": "three-role-v2"
+  },
+  "context_independently_verified": false,
+  "workload_started_at": "2026-12-04T02:09:41.381+00:00",
+  "workload_finished_at": "2026-12-04T02:24:42.670+00:00",
+  "preflight_api": {
+    "status": "ready",
+    "checked_at": "2026-12-04T02:09:41.178+00:00"
+  },
+  "postflight_api": {
+    "status": "ready",
+    "checked_at": "2026-12-04T02:24:42.676+00:00"
+  },
+  "summary": {
+    "requested_cases": 2,
+    "attempted_cases": 2,
+    "outcomes": {
+      "failed": 1,
+      "completed": 1
+    },
+    "integrity": {
+      "passed": 2
+    },
+    "completed_rounds": 1,
+    "successful_rounds": 1,
+    "workload_wall_seconds": 901.2870430850016,
+    "completed_rounds_per_second": 0.0011095244380492982,
+    "successful_rounds_per_second": 0.0011095244380492982,
+    "workload_http_requests": 1607,
+    "round_latency_seconds": {
+      "count": 1,
+      "min": 712.6909239029992,
+      "max": 712.6909239029992,
+      "mean": 712.6909239029992,
+      "p50": 712.6909239029992,
+      "p95": 712.6909239029992,
+      "percentile_method": "nearest_rank"
+    },
+    "server_round_seconds": {
+      "count": 1,
+      "min": 711.757093,
+      "max": 711.757093,
+      "mean": 711.757093,
+      "p50": 711.757093,
+      "p95": 711.757093,
+      "percentile_method": "nearest_rank"
+    },
+    "initial_task_queue_wait_seconds": {
+      "count": 12,
+      "min": 0.32604,
+      "max": 315.69104,
+      "mean": 30.739293916666664,
+      "p50": 0.903118,
+      "p95": 315.69104,
+      "percentile_method": "nearest_rank"
+    },
+    "sql_verified_cases": 2,
+    "timeouts_do_not_cancel_server_work": true
+  },
+  "cases": [
+    {
+      "index": 0,
+      "story_id": "09d7c8e0-fd11-4dd0-8db8-af22d2180768",
+      "round_id": "fd0e073e-f45c-48ef-9d21-2b3f9343c7e8",
+      "outcome": "failed",
+      "integrity": "passed",
+      "final_version": 0,
+      "round_latency_seconds": 901.2597328440024,
+      "server_round_seconds": 900.476323,
+      "database_status": "passed",
+      "history_rows": 1,
+      "round_commit_rows": 0,
+      "result_count": 4,
+      "generation_start_count": 6
+    },
+    {
+      "index": 1,
+      "story_id": "c428bac4-7be7-4e88-b9f0-b2b20c815648",
+      "round_id": "27b9e090-5b1d-44a6-93cd-f28d8324339d",
+      "outcome": "completed",
+      "integrity": "passed",
+      "final_version": 1,
+      "round_latency_seconds": 712.6909239029992,
+      "server_round_seconds": 711.757093,
+      "database_status": "passed",
+      "history_rows": 2,
+      "round_commit_rows": 1,
+      "result_count": 7,
+      "generation_start_count": 9
+    }
+  ],
+  "resource_samples": {
+    "source": "external Kubernetes node and pod metrics file; approximately 15-second interval",
+    "node_ranges": {
+      "cloud1": {
+        "samples": 59,
+        "cpu_millicores_min": 190,
+        "cpu_millicores_max": 323,
+        "memory_mib_min": 1959,
+        "memory_mib_max": 2036
+      },
+      "cloud2": {
+        "samples": 59,
+        "cpu_millicores_min": 10,
+        "cpu_millicores_max": 38,
+        "memory_mib_min": 1022,
+        "memory_mib_max": 1026
+      },
+      "cloud3": {
+        "samples": 59,
+        "cpu_millicores_min": 60,
+        "cpu_millicores_max": 216,
+        "memory_mib_min": 1253,
+        "memory_mib_max": 1260
+      }
+    }
+  },
+  "limitations": [
+    "Two cases only, concurrency 2; no statistical capacity claim.",
+    "Model warmth was not controlled.",
+    "Node metrics exclude inference host resource use.",
+    "Worker restarts and lease waiting occurred; durations include those effects.",
+    "Runner itself exited nonzero when a case failed; preserve both outcomes."
+  ]
+}
