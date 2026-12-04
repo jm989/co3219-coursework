@@ -928,13 +928,11 @@ User SQL diagnostics reported all seven stages completed: three contributions, s
 
 Browser test session closed; v2 UI remains running. Completed bounded one-round scope and releasing the operator/test window in #16 while collecting read-only review/log evidence. Do not force approval or automatically repeat a round. Next: inspect stored review reasons and prior worker log, then agree the next scoped acceptance/replacement checkpoint.
 
-
 ## 2026-12-04 00:45 UTC - Jayden - First v2 reviews and worker-format error inspected
 
 User SQL confirms both saved reviews reject and accepted history rows0 for the first real v2 round. First review explicitly treated the parallel continuity contribution as an established previous step; second alleges an internal spatial/timeline problem. Its merits remain unassessed without candidate text. User previous-container log reports ERROR Model reply must be a JSON object; raw reply was not captured, so do not infer code fences, truncation or transport cause. The later lease completed the review after one observed character-worker restart; actual same-lease model-call counts remain unmeasured.
 
 Source inspection found build_v2_result embeds the entire stage input, including parallel contributions/candidate, inside the legacy handlers' story context. Filed Siji-owned worker correction https://github.com/jm989/co3219-coursework/issues/68: distinguish committed canonical snapshot from uncommitted draft inputs while retaining genuine rejection, exact wire/lineage and all lease/revision safeguards. This is a prompt-boundary correction proposal based on live feedback/source, not permission to weaken review or force approval. Source/local tests and later image/real acceptance are separate. No new live round was submitted, and the operator window remains released while read-only diagnosis/local preparation proceeds. Metadata evidence: docs/evidence/2026-12-04/first-live-v2-round-diagnostics.json.
-
 
 ## 2026-12-04 00:58 GMT - Siji - V2 canonical and draft prompt separation
 
@@ -944,9 +942,16 @@ On Siji's ARM64 Mac with Python 3.14.3, `python3 -B -W error::ResourceWarning -m
 
 The earlier live review's separate `Model reply must be a JSON object` error led to one observed worker restart and a second lease. Its raw model response was unavailable, so this change does not infer the cause or change parser/transport behaviour. The corrected image and real-model outcomes require separate build, coordinated deployment and evidence; no shared operation was performed here.
 
-
 ## 2026-12-04 01:01 GMT - Siji - Corrected v2 worker ARM64 image built locally
 
 Built the merged #68 prompt correction from source `514163b337ff702cc3077279bd69f543ff2c0f63` in the isolated Ubuntu ARM64 Lima builder with `nerdctl build --platform linux/arm64 -t docker.io/library/co3219-story-worker-v2:git-514163b worker`. BuildKit reported manifest `sha256:5125f4fca6203a66d75e5f8723e0ff2e097524d33ae95acc68ae9e5873f3a784` and config `sha256:a5609ec0948f0c5c2d8cdc8950fd219e9028040f1b70b0cd7394d995c47081a7`. The Linux ARM64 image ran as UID 10001 in isolated read-only-root containers with capabilities dropped. V1 mock claim/result and v2 mock generation-start plus exact saved-result replay after worker process restart both passed. The exported archive re-imported into a separate local containerd namespace with matching tag/config. Its Mac-side checksum verified as `38387487fa8ca44ebca170f912c9f64abd2e6fed06b682bb4aea5215a3c8038d`.
 
 Rendered a candidate cloud2/cloud3 deployment using the merged renderer, new tag and `--other-node cloud2`; manifest SHA-256 `0aa1436d87c61edb54c79905d6686e4c49b5779d5cdb88daa912f4247354c5df`. These are local fixed-response tests and preparation. No new shared cluster import, deployment or real inference occurred. A named operator window and subsequent actual model outcome remain pending. The separate prior model-format error remains unexplained without the raw reply.
+
+## 2026-12-04 01:03 UTC - Jayden - V2 plot-pool scaler prepared and locally verified
+
+PR71 implements explicit three-role-v2 scaler opt-in for one plot Deployment, intended1..2 replicas with other roles fixed1each (totalfleet3..4). Target validation checks workflow/capabilities, pod-UID identity, requests/limits and Deployment/Scale identity. Queue samples include plot contributions and shared synthesis/review for current canonical snapshots, valid rounds/deadlines and lease-attempt bounds; excluded other-role/terminal/stale/exhausted work. Valid final leases remain counted. Downscale holds while eligible valid leases remain. Existing namespace singleton, bounds/cooldown, compare-and-swap and restricted named-target RBAC remain; v1 mode retains schema005 write block.
+
+Independent GPT-6.1 Terra implementer/tester/reviewer report54 focused tests passed at exact4be9081435fb57d1a84764631393bf3f305baa04 (Python3.14,disposablePostgreSQL17,fakeKubernetes). Reviewer cleared that exact head with no actionable findings. Tests cover role/shared queue and deadline/attempt exclusions, target env mismatches, DB/CAS errors, retained v1 guard and bounded1->2->1 policy. Renderer remains observe-only until explicitly enabled in a named operator window. Queue demand is conservative and does not establish per-worker review eligibility; a DB sample and Kubernetes patch are separate systems with a documented sampled race. No live scaling, throughput gain, image build or resource measurement follows from these local checks.
+
+Siji's prompt-boundary fix68 is independently reviewed/merged in PR70 (514163b);43worker and4fixed-response local integration cases passed on his machine. Root is preparing the combined reviewed worker/control images for later coordinated imports; worker/backend wire and existing lease/revision safeguards are unchanged. Live acceptance and replacement/evaluation remain open.
