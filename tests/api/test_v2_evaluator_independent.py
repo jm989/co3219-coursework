@@ -7,7 +7,7 @@ import time
 import pytest
 from story_api import evaluate as ev
 from test_evaluate import database_env
-from test_v2_integration import stage, tick
+from test_v2_integration import FIXTURE, claim, execute, tick
 
 
 @pytest.fixture(autouse=True)
@@ -18,6 +18,24 @@ def clean(admin):
 def cfg(client, **kw):
     return ev.Config(str(client.base_url), 'v2-test', 'local', 'fixture', stories=1,
                      concurrency=1, timeout=20, poll_interval=.02, workers=3, **kw)
+
+
+def stage(client, postgres, rid, index, decision=None):
+    tick(postgres, rid)
+    example = FIXTURE['stages'][index]
+    req = example['claim']['request']
+    response = claim(client, req['worker_id'], req['capabilities'][0])
+    assert response.status_code == 200, response.text
+    task = response.json()
+    assert task['round_prompt'] == ev.PROMPT
+    result = dict(example['submission']['request']['result'])
+    if result['type'] == 'review':
+        result['candidate_id'] = task['input']['candidate']['candidate_id']
+        if decision: result['decision'] = decision
+    if index == 5:
+        result['parent_candidate_id'] = task['input']['candidate']['candidate_id']
+        result['feedback_review_id'] = task['input']['feedback']['review_id']
+    execute(client, task, req['worker_id'], result)
 
 
 def test_invalid_workflow_rejected_before_output_or_network(client, monkeypatch, tmp_path):
