@@ -42,14 +42,16 @@ def reconcile(checkpoints, api, verify_db=False):
                     result["reason"] = "missing_story_or_round_id; reconcile manually"
                 else:
                     sid, rid = uuid(result["story_id"]), uuid(result["round_id"])
-                    story = get(api, f"/api/stories/{sid}")
                     round_result = get(api, f"/api/stories/{sid}/rounds/{rid}")
-                    if story.get("id") != sid or round_result.get("id") != rid or round_result.get("story_id") != sid:
+                    if round_result.get("id") != rid or round_result.get("story_id") != sid:
                         raise ValueError("identity_mismatch")
                     status = round_result.get("status")
-                    result.update(observed_at=utc(), status=status, version=story.get("version"),
+                    result.update(observed_at=utc(), status=status,
                                   reconciliation="in_progress" if status in ("queued", "running") else "unresolved")
                     if status in TERMINAL:
+                        story = get(api, f"/api/stories/{sid}")
+                        if story.get("id") != sid:
+                            raise ValueError("identity_mismatch")
                         commits = sum(e.get("kind") == "round_committed" for e in round_result.get("events", []))
                         content = story.get("content")
                         correct = (story.get("facts") == SEED["facts"] and isinstance(content, str)
@@ -59,12 +61,14 @@ def reconcile(checkpoints, api, verify_db=False):
                                          and len(content) > len(SEED["content"]) + 2)
                                         or (status != "completed" and story.get("version") == 0
                                             and commits == 0 and content == SEED["content"])))
-                        result.update(reconciliation="terminal", api_integrity="passed" if correct else "failed",
+                        result.update(reconciliation="terminal", version=story.get("version"), api_integrity="passed" if correct else "failed",
                                       commit_events=commits,
                                       story_content_sha256=hashlib.sha256(content.encode()).hexdigest() if isinstance(content, str) else None,
                                       database={"status": "not_requested"})
-                        if verify_db:
+                        if verify_db and correct:
                             result["database"] = verify_database(story, round_result, workflow=workflow) if workflow == "three-role-v2" else verify_database(story, round_result)
+                        elif verify_db:
+                            result["database"] = {"status": "not_checked", "reason": "api_integrity_failed"}
             except Exception as error:
                 result.update(reconciliation="unresolved", error_type=type(error).__name__)
             run["cases"].append(result)

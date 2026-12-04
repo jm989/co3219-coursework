@@ -21,7 +21,7 @@ def test_get_only_and_existing_v2_verifier(tmp_path):
     original = source.read_bytes()
     story = {'id': SID, 'content': SEED['content'], 'facts': SEED['facts'], 'version': 0}
     round_result = {'id': RID, 'story_id': SID, 'status': 'rejected', 'events': []}
-    responses = [story, round_result]
+    responses = [round_result, story]
     methods = []
     class Response:
         def __enter__(self): return self
@@ -48,3 +48,41 @@ def test_exclusive_output_before_network(tmp_path):
     result = subprocess.run([sys.executable, '-m', 'story_api.recover_evaluation', '--api', 'http://127.0.0.1:1', '--output', str(output), str(source)], capture_output=True)
     assert result.returncode != 0
     assert output.read_text() == 'preserve'
+
+
+def test_completed_round_is_read_before_story_and_checks_database(tmp_path):
+    source = tmp_path / 'input.json'
+    checkpoint(source)
+    story = {'id': SID, 'content': SEED['content'] + '\n\nContinuation', 'facts': SEED['facts'], 'version': 1}
+    round_result = {'id': RID, 'story_id': SID, 'status': 'completed', 'version': 1, 'events': [{'kind': 'round_committed'}]}
+    calls = []
+    def read(api, path):
+        calls.append(path)
+        return round_result if '/rounds/' in path else story
+    with mock.patch.object(recovery, 'get', side_effect=read), mock.patch.object(recovery, 'verify_database', return_value={'status': 'passed'}) as verify:
+        result = recovery.reconcile([source], 'http://example', True)
+    assert '/rounds/' in calls[0] and '/rounds/' not in calls[1]
+    assert result['runs'][0]['cases'][0]['api_integrity'] == 'passed'
+    verify.assert_called_once_with(story, round_result, workflow='three-role-v2')
+
+
+def test_running_snapshot_does_not_read_stale_story(tmp_path):
+    source = tmp_path / 'input.json'
+    checkpoint(source)
+    round_result = {'id': RID, 'story_id': SID, 'status': 'running'}
+    with mock.patch.object(recovery, 'get', return_value=round_result) as get, mock.patch.object(recovery, 'verify_database') as verify:
+        result = recovery.reconcile([source], 'http://example', True)
+    assert get.call_count == 1
+    assert result['runs'][0]['cases'][0]['reconciliation'] == 'in_progress'
+    verify.assert_not_called()
+
+
+def test_failed_api_integrity_does_not_report_database_pass(tmp_path):
+    source = tmp_path / 'input.json'
+    checkpoint(source)
+    story = {'id': SID, 'content': 'unexpected', 'facts': SEED['facts'], 'version': 0}
+    round_result = {'id': RID, 'story_id': SID, 'status': 'rejected', 'events': []}
+    with mock.patch.object(recovery, 'get', side_effect=[round_result, story]), mock.patch.object(recovery, 'verify_database') as verify:
+        case = recovery.reconcile([source], 'http://example', True)['runs'][0]['cases'][0]
+    assert case['api_integrity'] == 'failed' and case['database']['status'] == 'not_checked'
+    verify.assert_not_called()
