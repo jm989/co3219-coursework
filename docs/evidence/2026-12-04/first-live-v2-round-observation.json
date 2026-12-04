@@ -1,0 +1,49 @@
+{
+  "recorded_at": "2026-12-04T00:42:14.348666+00:00",
+  "story_id": "bff931de-ea3e-423e-8149-034206d3f8e5",
+  "round_id": "f8332746-847a-4efe-8961-0517300cf3a1",
+  "submission": "one intentional click in fresh agent-browser session through v2-configured persistent UI",
+  "ui_workflow": "three-role-v2",
+  "real_model": "qwen3.8:27b (configured worker; model list verified; actual stage completions reported)",
+  "round_status": "rejected",
+  "created_at": "2026-12-04T00:30:46.541817+00:00",
+  "finished_at": "2026-12-04T00:38:22.170854+00:00",
+  "elapsed_seconds": 455.629037,
+  "api_story_version": 0,
+  "seed_text_facts_preserved": true,
+  "three_prior_stories_unchanged": true,
+  "browser_agrees_version": 0,
+  "user_reported_stages": {
+    "contribution:character_dialogue": {
+      "status": "completed",
+      "attempts": 1
+    },
+    "contribution:continuity": {
+      "status": "completed",
+      "attempts": 1
+    },
+    "contribution:plot": {
+      "status": "completed",
+      "attempts": 1
+    },
+    "synthesis": {
+      "status": "completed",
+      "attempts": 1
+    },
+    "review:1": {
+      "status": "completed",
+      "attempts": 2
+    },
+    "revision:1": {
+      "status": "completed",
+      "attempts": 1
+    },
+    "review:2": {
+      "status": "completed",
+      "attempts": 1
+    }
+  },
+  "character_worker_restarts_at_diagnostics": 1,
+  "cloud3_participating_ids_differ_from_initial_deployment": "current user diagnostics show newer cloud3 pods; replacement cause unverified",
+  "limits": "review reasons, grant counts, SQL commit row and prior-container failure cause pending; accepted v2 commit and controlled replacement not established"
+}
