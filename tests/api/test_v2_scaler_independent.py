@@ -185,3 +185,14 @@ def test_v2_renderer_explicit_observe_only_and_named_target(tmp_path):
     with pytest.raises(ValueError):
         render('co3219-story-api:git-reviewed', 'story-worker-plot', tmp_path / 'bad',
                minimum=1, maximum=3, workflow='three-role-v2')
+
+
+def test_shared_revision_queue_and_post_revision_review(client, admin, postgres):
+    _, rid = create(client)
+    for i in range(4): stage(client, postgres, rid, i)
+    stage(client, postgres, rid, 4, 'reject'); tick(postgres, rid)
+    with connect(postgres) as db:
+        q = stats(db); assert (q.pending, q.leased, q.pending_reviews) == (1, 0, 0)
+    stage(client, postgres, rid, 5); tick(postgres, rid)
+    with connect(postgres) as db:
+        q = stats(db); assert (q.pending, q.leased, q.pending_reviews) == (1, 0, 1)
