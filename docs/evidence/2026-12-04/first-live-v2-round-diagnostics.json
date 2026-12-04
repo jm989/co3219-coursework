@@ -1,0 +1,15 @@
+{
+  "recorded_at": "2026-12-04T00:45:57.576973+00:00",
+  "provenance": "user supplied psql review/commit query and previous character container log",
+  "round_id": "f8332746-847a-4efe-8961-0517300cf3a1",
+  "review1_decision": "reject",
+  "review1_summary": "Treats the uncommitted continuity contribution as an established previous step; panel action differs in synthesis.",
+  "review2_decision": "reject",
+  "review2_summary": "Alleges spatial/entry inconsistency around a tunnel and internal hatch; candidate text required to assess merit.",
+  "accepted_history_rows": 0,
+  "previous_container_error": "ERROR Model reply must be a JSON object",
+  "raw_model_reply_available": false,
+  "inference": "Prompt builder passes full stage input through legacy story context; canonical/draft boundary needs clarification.",
+  "worker_correction_issue": "https://github.com/jm989/co3219-coursework/issues/68",
+  "limits": "No blanket claim that both reviews are invalid; no accepted v2 commit or controlled replacement proved."
+}

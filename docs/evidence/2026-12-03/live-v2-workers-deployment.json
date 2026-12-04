@@ -1,0 +1,70 @@
+{
+  "recorded_at": "2026-12-03T23:35:00.952830+00:00",
+  "provenance": "user-supplied cloud1 terminal output from reviewed deployment/check batch",
+  "manifest_sha256": "59360b1047fa1d215e888508c880e02a8736421e1ad42a7c655ddd80afe213fe",
+  "helper_sha256": "b9ded5a9a052f04d27f71756920235fe4abe395bad0e6e3150c76adc128a1801",
+  "server_dry_run": "passed",
+  "node_readiness": "all three Ready during preflight",
+  "backend_rollouts": "API/coordinator ready during preflight",
+  "pilot_scaler_stopped": "preflight guards passed",
+  "active_rounds_tasks_before_apply": 0,
+  "image_config_digest_all": "sha256:b2b403129ea306622dd484eeca3acc3b8cd86028fae31e06692ac04e8a04ed75",
+  "image_matches_reviewed_build": true,
+  "workers": [
+    {
+      "role": "character_dialogue",
+      "node": "cloud2",
+      "pod": "story-worker-v2-character-dialogue-6d7fff54b6-ns9x5",
+      "pod_uid": "c2186ceb-3f07-44d7-b0e8-ac7fd3fa315a",
+      "worker_id": "c2186ceb-3f07-44d7-b0e8-ac7fd3fa315a-569f3f3d-7fe8-4c6c-8749-6e9408f6a448",
+      "ready": "1/1",
+      "restarts_at_observation": 0,
+      "uid": 10001,
+      "state_writable": true,
+      "api": "ready",
+      "model_available": "qwen3.8:27b",
+      "capabilities": [
+        "contribute:character_dialogue",
+        "review:candidate",
+        "synthesize"
+      ]
+    },
+    {
+      "role": "continuity",
+      "node": "cloud3",
+      "pod": "story-worker-v2-continuity-7b75dcf8dc-4qk25",
+      "pod_uid": "c2451d04-d761-4e53-9c9c-4b3f891972f3",
+      "worker_id": "c2451d04-d761-4e53-9c9c-4b3f891972f3-4d0cf253-4aec-4570-8901-3502aa204d8e",
+      "ready": "1/1",
+      "restarts_at_observation": 0,
+      "uid": 10001,
+      "state_writable": true,
+      "api": "ready",
+      "model_available": "qwen3.8:27b",
+      "capabilities": [
+        "contribute:continuity",
+        "review:candidate",
+        "synthesize"
+      ]
+    },
+    {
+      "role": "plot",
+      "node": "cloud3",
+      "pod": "story-worker-v2-plot-5b8b569cbf-6nwn2",
+      "pod_uid": "325646fd-7401-41b8-aed6-7326a53fc6fa",
+      "worker_id": "325646fd-7401-41b8-aed6-7326a53fc6fa-9986f2e8-f1ef-4966-b4a3-8935c56fcd56",
+      "ready": "1/1",
+      "restarts_at_observation": 0,
+      "uid": 10001,
+      "state_writable": true,
+      "api": "ready",
+      "model_available": "qwen3.8:27b",
+      "capabilities": [
+        "contribute:plot",
+        "review:candidate",
+        "synthesize"
+      ]
+    }
+  ],
+  "scope": "role-worker deployment, persisted identities, state write and GET connectivity; no live generation/restart proof"
+}

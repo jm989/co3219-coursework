@@ -1,0 +1,16 @@
+{
+  "verified_at": "2026-12-03T23:09:08.698042+00:00",
+  "archive": "co3219-story-worker-v2-6c98fa3.tar",
+  "archive_bytes": 43821056,
+  "archive_sha256": "e9046b8978631d78cdcac8c127164fb509c37afab18b708d9a4f78ce80efb1b6",
+  "checksum_file_verification": "OK",
+  "matches_reviewed_build_log": true,
+  "local_directory": "/Users/jayden/Repos/co3219-build-artifacts/worker-v2-6c98fa3",
+  "manifest_sha256": "59360b1047fa1d215e888508c880e02a8736421e1ad42a7c655ddd80afe213fe",
+  "placement": {
+    "plot": "cloud3",
+    "character_dialogue": "cloud2",
+    "continuity": "cloud3"
+  },
+  "scope": "local worker transfer and manifest preparation; no cloud2 import or worker deployment observed"
+}

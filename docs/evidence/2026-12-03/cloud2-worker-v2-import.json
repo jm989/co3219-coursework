@@ -1,0 +1,14 @@
+{
+  "recorded_at": "2026-12-03T23:28:41.851323+00:00",
+  "provenance": "user-supplied cloud2 terminal output",
+  "node": "cloud2",
+  "archive_checksum_file": "OK",
+  "image_tag": "docker.io/library/co3219-story-worker-v2:git-6c98fa3",
+  "manifest_digest": "sha256:8f31549e21a4ec2fd071e8b4d0c802dc278317a49d2b2398a8474990a534a69c",
+  "platform": "linux/arm64",
+  "size": "41.8 MiB",
+  "containerd_namespace": "k8s.io",
+  "cri_managed": true,
+  "matches_reviewed_cloud3_import": true,
+  "scope": "cloud2 image import only; worker deployment still pending"
+}
