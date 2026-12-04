@@ -293,6 +293,15 @@ def verify_v2(db, story, round_result, history, committed, tasks, leases, submis
                     "synthesis", "review:1", "revision:1", "review:2"}
     if any(stage not in valid_stages for stage, _ in task_map.values()):
         raise EvaluationError("v2_stage_mismatch")
+    for stage, (_, tid, _, _, value) in result_map.items():
+        if stage.startswith("contribution:"):
+            if value.get("type") != "contribution" or value.get("role") != stage.split(":", 1)[1]:
+                raise EvaluationError("v2_result_type_mismatch")
+        elif stage in ("synthesis", "revision:1"):
+            if value.get("type") != "candidate":
+                raise EvaluationError("v2_result_type_mismatch")
+        elif value.get("type") != "review" or value.get("decision") not in ("approve", "reject"):
+            raise EvaluationError("v2_result_type_mismatch")
     for stage in ("review:1", "review:2"):
         if stage not in result_map:
             continue
@@ -332,11 +341,14 @@ def verify_v2(db, story, round_result, history, committed, tasks, leases, submis
         first_review = result_map["review:1"][4]
         selected = "synthesis" if first_review.get("decision") == "approve" else "revision:1"
         review_stage = "review:1" if selected == "synthesis" else "review:2"
-        if selected not in result_map or review_stage not in result_map or result_map[review_stage][4].get("decision") != "approve":
+        expected = required if selected == "synthesis" else required | {"revision:1", "review:2"}
+        if set(result_map) != expected or selected not in result_map or review_stage not in result_map or result_map[review_stage][4].get("decision") != "approve":
             raise EvaluationError("v2_approval_missing")
         candidate_text = result_map[selected][4].get("text")
         if story["content"] != SEED["content"] + "\n\n" + str(candidate_text):
             raise EvaluationError("v2_canonical_candidate_mismatch")
+    if round_result["status"] == "rejected" and ("review:2" not in result_map or result_map["review:2"][4].get("decision") != "reject"):
+        raise EvaluationError("v2_rejection_missing")
     waits = []
     task_records = []
     for tid, kind, status, attempts, created in tasks:
