@@ -168,3 +168,20 @@ def test_shared_review_count_does_not_prove_worker_eligibility(client, admin, po
     assert claim(client, 'worker-plot', 'review:candidate').status_code == 204
     with connect(postgres) as db:
         assert stats(db).pending_reviews == 1
+
+
+def test_v2_renderer_explicit_observe_only_and_named_target(tmp_path):
+    import yaml
+    from scripts.render_scaler import render
+    output = render('co3219-story-api:git-reviewed', 'story-worker-plot', tmp_path / 'v2',
+                    minimum=1, maximum=2, workflow='three-role-v2')
+    docs = list(yaml.safe_load_all((output / 'scaler.yaml').read_text()))
+    role = next(d for d in docs if d['kind'] == 'Role')
+    assert all(rule['resourceNames'] == ['story-worker-plot'] for rule in role['rules'])
+    assert role['rules'][1]['verbs'] == ['get', 'patch']
+    container = next(d for d in docs if d['kind'] == 'Deployment')['spec']['template']['spec']['containers'][0]
+    assert container['args'][-2:] == ['--workflow', 'three-role-v2']
+    assert '--apply' not in container['args']
+    with pytest.raises(ValueError):
+        render('co3219-story-api:git-reviewed', 'story-worker-plot', tmp_path / 'bad',
+               minimum=1, maximum=3, workflow='three-role-v2')
