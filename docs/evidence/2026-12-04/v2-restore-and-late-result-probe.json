@@ -1,0 +1,86 @@
+{
+  "source_hashes": {
+    "restore-v2-current-20261204.json": "51dd0efac62fccea4cd999e0bb82218d350b17796e4802180dc278640324fe97",
+    "late-result-negative-probe-observation.json": "97147a652ace59a5ef81e8ca425496ef793a754121c0b3796b8ba9a3400ee081"
+  },
+  "restore": {
+    "started_at": "2026-12-04T03:01:51.114245+00:00",
+    "backup_sha256": "38cfa7a42563e45049d88d5637fe511be8d8c4ad3ddc50387867484b07659d26",
+    "source_fingerprint_sha256": "228fcdaf929b4150e38ff2450ebc838a06dc85c0890a5c43a6831f434db61c54",
+    "fingerprint_sql_sha256": "dc019746a0a838fb8ee0fd922665e18f2d56c3396421a5694868117bf72d3fef",
+    "source_fingerprint": {
+      "stories": 20,
+      "history_rows": 40,
+      "rounds": 24,
+      "tasks": 103,
+      "leases": 112,
+      "submissions": 101,
+      "v2_results": 87,
+      "canonical_hash": "1a02948db6b7a8f0cb6f605c524ca94f",
+      "history_hash": "de93187619c95d3dbec5789f5ffd1333",
+      "rounds_hash": "40e991540e1ffffe4cfe6fae1b801716",
+      "tasks_hash": "0f7a6cf3eeefc92f6a2ddd61d86eb085",
+      "leases_hash": "447bbf52abd2ae467c9416defc6d8961",
+      "submissions_hash": "e9d4aafbc8f447c686a7963f02d0ae6e",
+      "v2_results_hash": "7af6cc5743f4c58a6f5205b4a954dfb7",
+      "legacy_persistence_row": "saved before pod replacement"
+    },
+    "instance": "new temporary private PostgreSQL 17; Unix socket only",
+    "restore_options": [
+      "--exit-on-error",
+      "--single-transaction",
+      "--no-owner"
+    ],
+    "cleanup": "server_stopped; temporary_directory_removed",
+    "pg_version": "postgres (PostgreSQL) 17.12 (Homebrew)",
+    "restored_fingerprint": {
+      "stories": 20,
+      "history_rows": 40,
+      "rounds": 24,
+      "tasks": 103,
+      "leases": 112,
+      "submissions": 101,
+      "v2_results": 87,
+      "canonical_hash": "1a02948db6b7a8f0cb6f605c524ca94f",
+      "history_hash": "de93187619c95d3dbec5789f5ffd1333",
+      "rounds_hash": "40e991540e1ffffe4cfe6fae1b801716",
+      "tasks_hash": "0f7a6cf3eeefc92f6a2ddd61d86eb085",
+      "leases_hash": "447bbf52abd2ae467c9416defc6d8961",
+      "submissions_hash": "e9d4aafbc8f447c686a7963f02d0ae6e",
+      "v2_results_hash": "7af6cc5743f4c58a6f5205b4a954dfb7",
+      "legacy_persistence_row": "saved before pod replacement"
+    },
+    "full_fingerprint_match": true,
+    "status": "passed",
+    "finished_at": "2026-12-04T03:01:52.022015+00:00"
+  },
+  "negative_result_probe": {
+    "created_at": "2026-12-04T03:03:58.467411+00:00",
+    "probe_kind": "synthetic_obsolete_envelope_with_recorded_replacement_result",
+    "new_model_call": false,
+    "source_sha256": "3ff2cf613263705af50708ddc1a21a82d5e4debed0e03445ddb6bc55c527c49f",
+    "task_id": "46152c4b-2c6e-4085-85fd-dd1f4c411e10",
+    "story_id": "7e68d53d-e6c2-4cf4-93ba-b321b4177ad8",
+    "submission_id": "7765dab9-041b-4a5e-99db-400e745b5ecb",
+    "round_deadline_already_elapsed": true,
+    "state": "observed",
+    "before_version": 1,
+    "http_status": 409,
+    "response": {
+      "error": {
+        "code": "round_expired",
+        "message": "Round deadline elapsed."
+      }
+    },
+    "canonical_unchanged": true,
+    "after_version": 1,
+    "finished_at": "2026-12-04T03:03:58.697949+00:00"
+  },
+  "limitations": [
+    "Private backup and narrative-bearing probe payload remain outside Git.",
+    "Probe used a synthetic envelope carrying a recorded replacement result with old worker and lease and a new submission ID; it does not claim the old worker generated that payload.",
+    "Round deadline had elapsed, so this exercises round-deadline denial, not an isolated lease-expiry result branch.",
+    "Earlier live old-lease generation-start denial and local stale-result tests are separate evidence.",
+    "Restore to isolated PostgreSQL does not demonstrate automatic failover or disk-loss recovery."
+  ]
+}
