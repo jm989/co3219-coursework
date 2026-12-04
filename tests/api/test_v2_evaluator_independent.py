@@ -119,3 +119,36 @@ def test_verifier_rejects_corrupted_persisted_lineage(client, admin, postgres, m
         admin.execute("UPDATE storytelling.tasks SET status='failed' WHERE round_id=%s AND stage_key='contribution:plot'", (rid,))
     with pytest.raises(ev.EvaluationError):
         ev.verify_database(current, round_result, workflow='three-role-v2')
+
+
+def test_partial_failed_v2_is_not_reported_as_verified_success(client, admin, postgres, monkeypatch, tmp_path):
+    database_env(monkeypatch, postgres)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(ev.evaluate, cfg(client, workflow='three-role-v2'), tmp_path/'failed.json', verify_db=True)
+        for _ in range(300):
+            row = admin.execute("SELECT id FROM storytelling.rounds WHERE workflow='three-role-v2'").fetchone()
+            if row: break
+            time.sleep(.02)
+        assert row
+        rid = str(row[0])
+        tick(postgres, rid)
+        admin.execute("UPDATE storytelling.tasks SET status='cancelled' WHERE round_id=%s", (rid,))
+        admin.execute("UPDATE storytelling.rounds SET status='failed',outcome_code='fixture_failure',outcome_message='Fixture failure',finished_at=clock_timestamp() WHERE id=%s", (rid,))
+        result = future.result(timeout=20)
+    case = result['cases'][0]
+    assert case['outcome'] == 'failed' and result['summary']['successful_rounds'] == 0
+    assert case['final_version'] == 0
+
+
+def test_verify_db_refuses_admin_role_before_workload(client, postgres, monkeypatch, tmp_path):
+    database_env(monkeypatch, postgres)
+    monkeypatch.setenv('PGUSER', postgres['admin']['user'])
+    monkeypatch.delenv('PGPASSWORD', raising=False)
+    original = ev.Client.request
+    def request(self, method, path, **kwargs):
+        assert method != 'POST', 'workload must not start'
+        return original(self, method, path, **kwargs)
+    monkeypatch.setattr(ev.Client, 'request', request)
+    result = ev.evaluate(cfg(client, workflow='three-role-v2'), tmp_path/'admin.json', verify_db=True)
+    assert result['run_error'] == 'runtime_login_required'
+    assert 'workload_started_at' not in result
