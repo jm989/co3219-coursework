@@ -1,0 +1,138 @@
+{
+  "source": "read-only reconciliation with reviewed PR #76 helper; sanitized fields only",
+  "source_sha256": "95cdf909c59ad1b906fa948c0a646f0b384548c04a5ab9050143f1e9f8c039fe",
+  "created_at": "2026-12-04T02:07:07.475+00:00",
+  "mode": "read_only_reconciliation",
+  "runs": [
+    {
+      "run_id": "21cbd3e6-b37b-4a07-a41c-7232b9d51e62",
+      "checkpoint_sha256": "aa1847bd10add230f360ca83f3dc899ebeb7d2f21e833537b2d9ca646ed948ad",
+      "cases": [
+        {
+          "index": 0,
+          "story_id": "7a88618b-1b1e-4f04-8cde-aa466377a4e6",
+          "round_id": "aa67aa76-c9b2-44ab-a826-0e4bec155662",
+          "reconciliation": "terminal",
+          "observed_at": "2026-12-04T02:07:07.122+00:00",
+          "status": "completed",
+          "version": 1,
+          "api_integrity": "passed",
+          "commit_events": 1,
+          "database_status": "passed",
+          "history_rows": 2,
+          "round_commit_rows": 1,
+          "task_count": 5,
+          "result_count": 5,
+          "generation_start_count": 5,
+          "model_calls_independently_verified": false
+        },
+        {
+          "index": 1,
+          "story_id": "61523c5f-bb40-4389-a140-a5f90b091be1",
+          "round_id": "1f5d90d1-6ee8-4e38-8076-0682af55a62a",
+          "reconciliation": "terminal",
+          "observed_at": "2026-12-04T02:07:07.387+00:00",
+          "status": "completed",
+          "version": 1,
+          "api_integrity": "passed",
+          "commit_events": 1,
+          "database_status": "passed",
+          "history_rows": 2,
+          "round_commit_rows": 1,
+          "task_count": 5,
+          "result_count": 5,
+          "generation_start_count": 6,
+          "model_calls_independently_verified": false
+        }
+      ]
+    },
+    {
+      "run_id": "13d27f13-efc1-4367-aa60-bbf60189d03a",
+      "checkpoint_sha256": "76179e0583b1714a2e05bd88289f2f78bbfd8f838f81a374971d141278f56d41",
+      "cases": [
+        {
+          "index": 0,
+          "story_id": "034e689f-cbff-4fdf-bfeb-1c3cb9f6069f",
+          "round_id": "656dfd63-b8f6-46ba-96f3-515a3866df73",
+          "reconciliation": "terminal",
+          "observed_at": "2026-12-04T02:07:07.406+00:00",
+          "status": "completed",
+          "version": 1,
+          "api_integrity": "passed",
+          "commit_events": 1,
+          "database_status": "passed",
+          "history_rows": 2,
+          "round_commit_rows": 1,
+          "task_count": 5,
+          "result_count": 5,
+          "generation_start_count": 6,
+          "model_calls_independently_verified": false
+        },
+        {
+          "index": 1,
+          "story_id": "ae6ac26a-c341-4e78-8c73-92e5dfb2be30",
+          "round_id": "42c89111-4f72-4f2f-98b8-956b7b635216",
+          "reconciliation": "terminal",
+          "observed_at": "2026-12-04T02:07:07.426+00:00",
+          "status": "completed",
+          "version": 1,
+          "api_integrity": "passed",
+          "commit_events": 1,
+          "database_status": "passed",
+          "history_rows": 2,
+          "round_commit_rows": 1,
+          "task_count": 5,
+          "result_count": 5,
+          "generation_start_count": 5,
+          "model_calls_independently_verified": false
+        }
+      ]
+    },
+    {
+      "run_id": "b87b3199-29bf-440d-97d3-fd9028f85c12",
+      "checkpoint_sha256": "fda0eca6fb3bd687320dbb2ccfb3ace898d1e5b1164196249627287d656b62d0",
+      "cases": [
+        {
+          "index": 0,
+          "story_id": "66d055fc-cdaf-4f9d-b2f9-8417bda43aa8",
+          "round_id": "67c0490b-d9b7-43dc-98e7-2bce6f0e4277",
+          "reconciliation": "terminal",
+          "observed_at": "2026-12-04T02:07:07.444+00:00",
+          "status": "completed",
+          "version": 1,
+          "api_integrity": "passed",
+          "commit_events": 1,
+          "database_status": "passed",
+          "history_rows": 2,
+          "round_commit_rows": 1,
+          "task_count": 5,
+          "result_count": 5,
+          "generation_start_count": 5,
+          "model_calls_independently_verified": false
+        },
+        {
+          "index": 1,
+          "story_id": "815fbcb6-473d-46d2-9275-822e6cf61e27",
+          "round_id": "540948f4-767d-4255-a80b-1d88c0253e45",
+          "reconciliation": "terminal",
+          "observed_at": "2026-12-04T02:07:07.463+00:00",
+          "status": "failed",
+          "version": 0,
+          "api_integrity": "passed",
+          "commit_events": 0,
+          "database_status": "passed",
+          "history_rows": 1,
+          "round_commit_rows": 0,
+          "task_count": 5,
+          "result_count": 4,
+          "generation_start_count": 5,
+          "model_calls_independently_verified": false
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Three overlapping runs, not a clean baseline or comparative scaling measurement.",
+    "Model calls were not independently counted."
+  ]
+}
