@@ -268,6 +268,7 @@ def verify_v2(db, story, round_result, history, committed, tasks, leases, submis
     task_map = {tid: (stage, inputs) for tid, stage, inputs in stages}
     result_map = {stage: (result_id, tid, submission_id, worker, value)
                   for result_id, tid, submission_id, stage, worker, value in results}
+    task_status = {tid: status for tid, _, status, _, _ in tasks}
     if (len(tasks) > 7 or len(task_map) != len(tasks) or len(result_map) != len(results)
             or any(kind != "v2" or attempts < 0 or attempts > 2 for _, kind, _, attempts, _ in tasks)
             or len(leases) > 14 or len(starts) > 14):
@@ -286,8 +287,11 @@ def verify_v2(db, story, round_result, history, committed, tasks, leases, submis
     submission_map = {sub: (tid, worker) for sub, tid, worker in submissions}
     if (len(results) != len(submissions)
             or any(tid not in task_map or task_map[tid][0] != stage
+                   or task_status.get(tid) != "completed"
                    or submission_map.get(sub) != (tid, worker)
                    for _, tid, sub, stage, worker, _ in results)):
+        raise EvaluationError("v2_result_mismatch")
+    if any(status == "completed" and tid not in {r[1] for r in results} for tid, status in task_status.items()):
         raise EvaluationError("v2_result_mismatch")
     valid_stages = {"contribution:plot", "contribution:character_dialogue", "contribution:continuity",
                     "synthesis", "review:1", "revision:1", "review:2"}
@@ -318,10 +322,34 @@ def verify_v2(db, story, round_result, history, committed, tasks, leases, submis
         role_stages = ("contribution:plot", "contribution:character_dialogue", "contribution:continuity")
         if not all(stage in result_map for stage in role_stages):
             raise EvaluationError("v2_contribution_lineage_mismatch")
-        ids = [str(result_map[stage][0]) for stage in role_stages]
-        inputs = task_map[result_map["synthesis"][1]][1]
-        if [item.get("contribution_id") for item in inputs.get("contributions", [])] != ids:
-            raise EvaluationError("v2_contribution_lineage_mismatch")
+        contribution_values = [{"contribution_id": str(result_map[stage][0]),
+                                "role": stage.split(":", 1)[1],
+                                "author_worker_id": result_map[stage][3],
+                                "text": result_map[stage][4].get("text")}
+                               for stage in role_stages]
+        for stage in ("synthesis", "review:1", "revision:1", "review:2"):
+            if stage in result_map and task_map[result_map[stage][1]][1].get("contributions") != contribution_values:
+                raise EvaluationError("v2_contribution_lineage_mismatch")
+        contribution_ids = [item["contribution_id"] for item in contribution_values]
+        for review_stage, parent_stage in (("review:1", "synthesis"), ("review:2", "revision:1")):
+            if review_stage not in result_map:
+                continue
+            candidate = result_map[parent_stage]
+            value = candidate[4]
+            expected = {"candidate_id": str(candidate[0]), "author_worker_id": candidate[3],
+                        "parent_candidate_id": value.get("parent_candidate_id"),
+                        "feedback_review_id": value.get("feedback_review_id"),
+                        "contribution_ids": contribution_ids, "text": value.get("text")}
+            if task_map[result_map[review_stage][1]][1].get("candidate") != expected:
+                raise EvaluationError("v2_candidate_lineage_mismatch")
+        if "revision:1" in result_map:
+            inputs = task_map[result_map["revision:1"][1]][1]
+            first = result_map["synthesis"]
+            expected = {"candidate_id": str(first[0]), "author_worker_id": first[3],
+                        "parent_candidate_id": None, "feedback_review_id": None,
+                        "contribution_ids": contribution_ids, "text": first[4].get("text")}
+            if inputs.get("candidate") != expected:
+                raise EvaluationError("v2_candidate_lineage_mismatch")
     if "revision:1" in result_map:
         if "synthesis" not in result_map or "review:1" not in result_map:
             raise EvaluationError("v2_revision_lineage_mismatch")
@@ -330,7 +358,11 @@ def verify_v2(db, story, round_result, history, committed, tasks, leases, submis
         if (review[4].get("decision") != "reject"
                 or revision.get("parent_candidate_id") != str(first[0])
                 or revision.get("feedback_review_id") != str(review[0])
-                or task_map[tid][1].get("feedback", {}).get("review_id") != str(review[0])):
+                or task_map[tid][1].get("feedback") != {
+                    "review_id": str(review[0]), "candidate_id": str(first[0]),
+                    "reviewer_worker_id": review[3], "decision": review[4].get("decision"),
+                    "reason": review[4].get("reason"),
+                    "reviewer_contribution_roles": [c["role"] for c in contribution_values if c["author_worker_id"] == review[3]]}):
             raise EvaluationError("v2_revision_lineage_mismatch")
     if any(status in ("pending", "leased") for _, _, status, _, _ in tasks):
         raise EvaluationError("terminal_round_has_active_tasks")
