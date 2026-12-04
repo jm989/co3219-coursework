@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-12-04T02:21:37.830816+00:00",
+  "method": "Agent qualitative review of read-only existing story and round GET; prior PR77 verifier passed approved-candidate lineage. Review text was not independently retrieved.",
+  "story_id": "7a88618b-1b1e-4f04-8cde-aa466377a4e6",
+  "round_id": "aa67aa76-c9b2-44ab-a826-0e4bec155662",
+  "version": 1,
+  "story_content_sha256": "7ed77ba55539a238b2f682de123c16af4de3d64d99a463d2f3374c2e96913dd2",
+  "prompt_sha256": "685b74f6514cca3a6bafcf4e5442c0f9cb1bad4af03fb61ebe877d2fdae47b9a",
+  "checks": {
+    "characters": "Maya and Leo both appear.",
+    "facts": "Current facts retain both characters as students and a need to recover a research drive; prose calls them students.",
+    "goal": "The continuation discusses finding the drive and a possible route; it does not depict recovery.",
+    "spatial_timeline": "No definite spatial or timeline contradiction identified from the available seed and continuation. The suggested lockers and server room are different possible locations, left unresolved.",
+    "plausibility": "The statement that a flickering fuse box threatens structural collapse lacks explanation; it limits a strong coherence claim."
+  },
+  "review_evidence": "Round commit references a review ID; the earlier PR77 SQL verifier passed and requires an approving selected review. This check did not inspect the review text.",
+  "limitations": [
+    "One agent judgement, not a quality score, model call, independent narrative adjudication or proof of recovery.",
+    "No input, prompt or model-output text retained in this metadata."
+  ],
+  "source_sha256": "e322ff8755e1ebc33bf4375ff76cb3e9ac157202fbbe2f4790b57de6663216c8"
+}
