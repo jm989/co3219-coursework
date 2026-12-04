@@ -1,0 +1,67 @@
+{
+  "source_hashes": {
+    "api-authority-outage-20261204-0330.readback.json": "fbb253118fbde10769addeeaf5a3436aca2c0fae84802e421d0b77cee3a34461",
+    "api-authority-outage-20261204-0330.supervisor.readback.json": "788de2207a3939d84d428737ecfcc4d0988865fd822bc93d7b19a32cea84cb7f",
+    "api-authority-outage-final-sql-20261204.json": "76f7713e2aa6c0fe816148eb5598f0d0413c91d2458bd96fd6c7a7715a3c3253"
+  },
+  "reviewed_harness_sha256": "fa007ca89d14839205b26eaf7efe6b6c6dcea4a6c6336a10f9c89018f39d314b",
+  "run_id": "768c3bfa-e92f-42f1-8872-cd89969ad569",
+  "story_id": "bf3d1779-e958-4403-98fe-a96059ffa81e",
+  "preflight_at": "2026-12-04T03:28:15.486+00:00",
+  "baseline_counts": {
+    "rounds": 0,
+    "history": 1
+  },
+  "before": {
+    "id": "bf3d1779-e958-4403-98fe-a96059ffa81e",
+    "version": 0,
+    "content_sha256": "e939f04af6c937d6aee6514d4af6ec958a324578ccd23b97dca4485629e07022",
+    "facts_sha256": "1905af6f7d88bd84267943d5c8e1fb8a7750e91732af649a6508dfd4d2ab5907"
+  },
+  "observed_ready_endpoints": 0,
+  "endpoints_observed_at": "2026-12-04T03:28:15.871+00:00",
+  "single_post": {
+    "started_at": "2026-12-04T03:28:15.874+00:00",
+    "observed_at": "2026-12-04T03:28:15.876+00:00",
+    "result": {
+      "state": "transport_error",
+      "type": "URLError"
+    },
+    "automatic_retry": false
+  },
+  "supervisor": {
+    "state": "healthy",
+    "down_started_at": "2026-12-04T03:28:15.627+00:00",
+    "down_started_monotonic": 48435.45038309,
+    "down_acknowledged_at": "2026-12-04T03:28:15.706+00:00",
+    "restore_started_at": "2026-12-04T03:28:15.908+00:00",
+    "restore_started_monotonic": 48435.730560413,
+    "healthy_at": "2026-12-04T03:28:20.208+00:00",
+    "healthy_monotonic": 48440.030738743
+  },
+  "supervisor_down_to_healthy_seconds": 4.580355653,
+  "after": {
+    "id": "bf3d1779-e958-4403-98fe-a96059ffa81e",
+    "version": 0,
+    "content_sha256": "e939f04af6c937d6aee6514d4af6ec958a324578ccd23b97dca4485629e07022",
+    "facts_sha256": "1905af6f7d88bd84267943d5c8e1fb8a7750e91732af649a6508dfd4d2ab5907"
+  },
+  "post_counts": {
+    "rounds": 0,
+    "history": 1
+  },
+  "ready_after_at": "2026-12-04T03:28:20.338+00:00",
+  "final_sql": {
+    "version": 0,
+    "rounds": 0,
+    "history_rows": 1,
+    "active_rounds": 0,
+    "active_tasks": 0
+  },
+  "limitations": [
+    "API Deployment scaled from one to zero and restored; no node or PostgreSQL outage was induced.",
+    "Supervisor down-start-to-healthy duration is not exact service unavailability or a continuous availability measurement.",
+    "The journalled request failed at transport and no automatic retry was made.",
+    "This test does not establish database high availability or node-loss recovery."
+  ]
+}
