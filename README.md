@@ -7,13 +7,10 @@ The system is designed to run the storytelling application on K3s across `cloud1
 - `k8s/postgres.yaml` defines the PostgreSQL StatefulSet and internal Services. The existing deployment on `cloud1` passed a pod replacement persistence test.
 - Story/round and leased-task APIs are approved and merged through PRs #25/#27.
 - The [durable coordinator and synthetic round runner](story_api/README.md) are locally tested, independently reviewed and merged through PR #28.
-- Backend packaging was reviewed through PR #29. The Linux ARM64 image is built and imported on cloud1; guided live terminal evidence confirms four migrations, restricted login, API/coordinator rollout, private readiness and PostgreSQL-backed story creation/readback. Evidence and limits are in the setup log. The first real cross-node model round remains pending.
-- [Bounded worker scaling](k8s/scaler/README.md) is implemented for local verification under #19: durable queue sampling, explicit bounds/cooldown, observe-only default, singleton control and named-target RBAC. Its image build, agreed worker target, shared apply and live measurements remain pending.
+- The v2 API and coordinator are deployed on cloud1 after migration 005; real v2 role workers have run across cloud2/cloud3. The [setup log](docs/coursework-setup-log.md) records observed accepted and rejected outcomes and their limits.
+- [Bounded worker scaling](k8s/scaler/README.md) was demonstrated for the v2 plot pool with a 1–2 replica bound. Small workload measurements include failures and uncontrolled model warmth; they do not establish a causal throughput gain.
 
-On `jayden/story-api`, `migrations/001_initial.sql` provides a transactional,
-replay-safe first schema for stories, versions, rounds, leases and agent results.
-Local HTTP tests exercise the schema through the persistent API; guided shared deployment and an initial story persistence check passed on 3 December. The worker/story baseline was approved through PRs #25/#27; see its recorded
-revision and remaining coordinator/role/deployment limits.
+Migrations, restricted runtime role and persistent story/round and task APIs are implemented. Local tests and separately recorded live observations cover different scenarios; consult the setup log and [evidence index](docs/evidence-index.md) for provenance and outstanding work.
 
 ## Local migration tests
 
@@ -122,17 +119,11 @@ local tests. Reserve a named deployment operator/window under issue #15 first.
 | Siji | Own the agent worker, proposal and review handlers, model adapter, and worker deployment on `cloud3`. Test with a mock API and fixed model output. Start on `siji/agent-worker`. | Add the character and dialogue role, demonstrate recovery after worker replacement, and measure worker scaling and model throughput. |
 | Both | Agree on the worker API before the branches diverge. Review each other's pull requests. Run the first cross-node story round together. | Agree on the minimum web demo once the round works. Prepare the group demo and capture evidence for the individual reports. |
 
-## First integration milestone
+## Integration and delivery status
 
-Approved baseline: [Worker and story API v1](docs/worker-api-proposal.md),
-confirmed through PRs #25 and #27. File path is retained for existing links.
-Merged PR #28 adds one durable proposal/review/commit cycle and an isolated fake
-round runner; see [API/coordinator instructions](story_api/README.md). Full
-three-role scheduling and real K3s/model integration remain outstanding.
+The approved [worker API](docs/worker-api-proposal.md) and subsequent v2 implementation support the deployed three-role workflow. The first v1 accepted round and later v2 accepted and rejected outcomes have recorded evidence. Controlled worker replacement, bounded scaling and active-round backend restart observations are documented in the setup log. Individual results do not establish node-loss recovery, database high availability or general model reliability.
 
-1. Backend build/migration/rollout and initial story persistence have passed; finish the remaining integrated task-claim/model-network checks under #15/#16.
-2. Coordinate Siji's worker deployment against the private API Service.
-3. Run the first real cross-node round and verify its PostgreSQL version/history.
+The [demo checklist](docs/demo-checklist.md) and [tracking issue #6](https://github.com/jm989/co3219-coursework/issues/6) describe the remaining evaluation and delivery checks. The joint demo recording and submission receipts remain unverified.
 
 ## Working together
 

@@ -1,0 +1,85 @@
+{
+  "provenance": "User-supplied final read-only node/workload and database outputs; point-in-time observation.",
+  "source_sha256": {
+    "final-nodes-20261204.txt": "effccf944fed41d82f78d91c39f1f3635ff8e342e7976b8c50032419fe86489d",
+    "final-workloads-20261204.txt": "8e59e1af46e03eff23152d6983b5dfbff8d0ef433f8e5aabf3832de1948039d7",
+    "final-database-20261204.json": "7f689c7034dc3e32dd743f18fafe27391c1370c564ce237dc4c5e749660ca308",
+    "final-worker-identities-20261204.jsonl": "8fb8f2de52c984b5890535241f208fe2de60ab94b7258a4516384c9b6d41a786"
+  },
+  "nodes": [
+    {
+      "name": "cloud1",
+      "status": "Ready",
+      "version": "v1.37.2+k3s1"
+    },
+    {
+      "name": "cloud2",
+      "status": "Ready",
+      "version": "v1.37.2+k3s1"
+    },
+    {
+      "name": "cloud3",
+      "status": "Ready",
+      "version": "v1.37.2+k3s1"
+    }
+  ],
+  "workloads": {
+    "postgres": "1/1",
+    "api": "1/1",
+    "coordinator": "1/1",
+    "character_dialogue": "1/1",
+    "continuity": "1/1",
+    "plot": "1/1",
+    "scaler": "0/0",
+    "old_pilot": "0/0",
+    "idle_evaluator": "1/1"
+  },
+  "worker_pod_restart_counts": {
+    "character_dialogue": 4,
+    "continuity": 4,
+    "plot": 2
+  },
+  "database": {
+    "active_rounds": 0,
+    "active_tasks": 0,
+    "stories": 20,
+    "history_rows": 40,
+    "legacy_persistence_row": "saved before pod replacement"
+  },
+  "limits": [
+    "Point-in-time status is not continuous availability.",
+    "Read-only output records a single-node PostgreSQL deployment, not database high availability."
+  ],
+  "worker_identities": [
+    {
+      "uid": 10001,
+      "worker_id": "0c75b937-6afe-4dcc-8596-7c0ff6e8ab0e-a46375c2-ff60-46b2-b487-aae7d794db73",
+      "pod_uid": "0c75b937-6afe-4dcc-8596-7c0ff6e8ab0e",
+      "capabilities": [
+        "contribute:character_dialogue",
+        "review:candidate",
+        "synthesize"
+      ]
+    },
+    {
+      "uid": 10001,
+      "worker_id": "c4bf68ec-db72-475d-ab32-07ac5b886f0a-0b9f24d5-849f-42b5-a804-8343d0ef7264",
+      "pod_uid": "c4bf68ec-db72-475d-ab32-07ac5b886f0a",
+      "capabilities": [
+        "contribute:continuity",
+        "review:candidate",
+        "synthesize"
+      ]
+    },
+    {
+      "uid": 10001,
+      "worker_id": "7edaace7-2b30-4de1-995b-a0f1e8691361-865b5611-9d6b-43fc-91ad-b6cf0cacbb93",
+      "pod_uid": "7edaace7-2b30-4de1-995b-a0f1e8691361",
+      "capabilities": [
+        "contribute:plot",
+        "review:candidate",
+        "synthesize"
+      ]
+    }
+  ]
+}

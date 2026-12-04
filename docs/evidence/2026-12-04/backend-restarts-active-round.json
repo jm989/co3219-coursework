@@ -1,0 +1,88 @@
+{
+  "source": "Sanitised guarded sequential deployment restart journal and read-only API/SQL terminal reconciliation",
+  "source_sha256": {
+    "backend-restart-20261204-0248.json": "341659be99898530e41a33e8563f45dd4701febe42b503dc61c7572bd96fe625",
+    "backend-terminal-verified-0254.json": "f60f1e50a34a0cc69fd07f4684267f2b21e339567c6fb89390d32f486716af58"
+  },
+  "story_id": "c0fe97d0-bdb5-423b-904b-4dd73b5438f7",
+  "round_id": "9a57a5e0-fc24-444a-84a8-2f34eda09ad9",
+  "components": [
+    {
+      "deployment": "story-api",
+      "guard_status": "running",
+      "guard_at": "2026-12-04T02:48:37.457+00:00",
+      "revision_before": "3",
+      "revision_after": "4",
+      "pod_uid_before": "2f37b61c-4956-4b83-80b6-ddfef46b8deb",
+      "pod_uid_after": "6c437387-eeb2-4e34-ac80-8d8ecef6c527",
+      "restart_started_at": "2026-12-04T02:48:37.460+00:00",
+      "rollout_finished_at": "2026-12-04T02:48:41.232+00:00",
+      "rollout_duration_seconds": 3.773,
+      "readiness": {
+        "status": "ready",
+        "observed_at": "2026-12-04T02:48:41.388+00:00"
+      },
+      "same_round_after_status": "running"
+    },
+    {
+      "deployment": "story-coordinator",
+      "guard_status": "running",
+      "guard_at": "2026-12-04T02:48:41.648+00:00",
+      "revision_before": "2",
+      "revision_after": "3",
+      "pod_uid_before": "171f2043-3834-4eee-b582-3327cc8a2d8d",
+      "pod_uid_after": "682544b9-4ee3-4a21-b4dc-5475838ea128",
+      "restart_started_at": "2026-12-04T02:48:41.650+00:00",
+      "rollout_finished_at": "2026-12-04T02:49:13.704+00:00",
+      "rollout_duration_seconds": 32.054,
+      "readiness": {
+        "status": "ready",
+        "observed_at": "2026-12-04T02:49:13.839+00:00"
+      },
+      "same_round_after_status": "running"
+    }
+  ],
+  "terminal": {
+    "status": "completed",
+    "version": 1,
+    "api_integrity": "passed",
+    "commit_events": 1,
+    "observed_at": "2026-12-04T02:54:41.331+00:00",
+    "database_status": "passed",
+    "history_rows": 2,
+    "round_commit_rows": 1,
+    "tasks": [
+      {
+        "stage_key": "contribution:continuity",
+        "status": "completed",
+        "attempts": 1
+      },
+      {
+        "stage_key": "contribution:character_dialogue",
+        "status": "completed",
+        "attempts": 2
+      },
+      {
+        "stage_key": "contribution:plot",
+        "status": "completed",
+        "attempts": 1
+      },
+      {
+        "stage_key": "synthesis",
+        "status": "completed",
+        "attempts": 1
+      },
+      {
+        "stage_key": "review:1",
+        "status": "completed",
+        "attempts": 1
+      }
+    ]
+  },
+  "limitations": [
+    "Sequential deployment rollouts while round running, not node failure.",
+    "Rollout duration is not a measurement of exact outage time or continuous availability.",
+    "Six recorded generation starts are not independently counted model calls.",
+    "Character contribution required two attempts."
+  ]
+}

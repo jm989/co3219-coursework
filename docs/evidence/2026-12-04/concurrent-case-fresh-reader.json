@@ -1,0 +1,27 @@
+{
+  "method": "Fresh isolated agent-browser session opened the existing concurrent-client story after backend restart; read-only UI-proxy and direct API GETs.",
+  "story_id": "decd3ee8-ae79-4ea7-ac7e-25df24dcb5ba",
+  "round_id": "89880fa3-3563-49a5-9ce6-35b896cea657",
+  "version": 1,
+  "round_status": "completed",
+  "round_version": 1,
+  "activity_visible": true,
+  "api_content_sha256": "d664f0cf71a56259da0279ca21b34efb34fd8eb56fd7b866e0d02d40b065226f",
+  "visible_content_sha256": "d664f0cf71a56259da0279ca21b34efb34fd8eb56fd7b866e0d02d40b065226f",
+  "content_length_characters": 817,
+  "screenshot_sha256": "c6e3f63690539233af91674260481aaa080c9dc0f362ffa434e8081a0c7f7f2a",
+  "screenshot_storage": "private local file outside Git",
+  "narrative_observation": {
+    "provenance": "Single agent qualitative read of the current API seed, facts, prompt and accepted continuation; not an independently scored review.",
+    "characters_and_facts": "Maya and Leo appear; both-student and research-drive facts persist in API facts.",
+    "goal": "Continuation depicts recovery of the research drive.",
+    "consistency": "No definite spatial or timeline contradiction identified in the available seed and continuation; Leo is identified as a student in the text, while the API facts identify both as students.",
+    "limits": "One short continuation and one subjective inspection; no guarantee of narrative quality or model reliability."
+  },
+  "limitations": [
+    "A new reader after concurrent 202/409 test; not a new simultaneous client submission.",
+    "Round history was observed in the UI/API; prior SQL reconciliation established history rows and commit count.",
+    "No new story, round, or model request was made."
+  ],
+  "observed_date_utc": "2026-12-04"
+}
