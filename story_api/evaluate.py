@@ -645,8 +645,13 @@ def evaluate(config, output, *, verify_db=False, metrics="none", metrics_interva
             raise EvaluationError("api_not_ready")
         recorder.data["preflight_api"] = {"status": "ready", "checked_at": utc()}
         if verify_db:
-            with database():
-                pass
+            with database() as db:
+                if config.workflow == "three-role-v2":
+                    for query in ("SELECT workflow FROM storytelling.rounds LIMIT 0",
+                                  "SELECT stage_key,stage_input FROM storytelling.tasks LIMIT 0",
+                                  "SELECT lease_id,task_id,worker_id FROM storytelling.v2_generation_starts LIMIT 0",
+                                  "SELECT id,task_id,submission_id,stage_key,worker_id,result FROM storytelling.v2_results LIMIT 0"):
+                        db.execute(query)
         if resources:
             resources.capture("before")
         recorder.data["workload_started_at"] = utc()
