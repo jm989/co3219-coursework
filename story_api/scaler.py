@@ -64,9 +64,39 @@ FROM eligible
 """
 
 
-def queue_stats(db):
+V2_QUEUE_SQL = """
+WITH sample AS (SELECT clock_timestamp() AS now), eligible AS (
+ SELECT t.*, sample.now, (t.status='pending' OR t.lease_expires_at<=sample.now) AS waiting
+ FROM storytelling.tasks t
+ JOIN storytelling.rounds r ON r.id=t.round_id
+ JOIN storytelling.stories s ON s.id=r.story_id
+ JOIN storytelling.story_versions v ON v.story_id=s.id AND v.version=r.base_version
+ CROSS JOIN sample
+ WHERE r.workflow='three-role-v2' AND r.status IN ('pending','running')
+   AND t.type='v2' AND t.status IN ('pending','leased')
+   AND t.base_version=r.base_version AND r.base_version=s.version
+   AND v.content=s.content AND v.facts=s.facts AND r.deadline>sample.now
+   AND t.required_capability IN (%s, 'synthesize', 'review:candidate')
+   AND ((t.status='pending' AND t.attempts<2)
+        OR (t.status='leased' AND (t.lease_expires_at>sample.now OR t.attempts<2)))
+)
+SELECT count(*) FILTER (WHERE waiting)::int AS pending,
+       count(*) FILTER (WHERE NOT waiting)::int AS leased,
+       count(*) FILTER (WHERE waiting AND required_capability='review:candidate')::int AS pending_reviews,
+       greatest(0,coalesce(max(extract(epoch FROM now-created_at)) FILTER (WHERE waiting),0))::float8 AS oldest_seconds
+FROM eligible
+"""
+
+
+def queue_stats(db, *, workflow="v1", role=None):
     with db.transaction():
         db.execute("SET TRANSACTION READ ONLY")
+        if workflow == "three-role-v2":
+            if role != "plot":
+                raise ValueError("V2 scaler supports the plot pool only")
+            return QueueStats(**db.execute(V2_QUEUE_SQL, ("contribute:" + role,)).fetchone())
+        if workflow != "v1":
+            raise ValueError("Unsupported workflow")
         return QueueStats(**db.execute(QUEUE_SQL, (ROUND_TIMEOUT_SECONDS,)).fetchone())
 
 
@@ -182,10 +212,41 @@ def validate_worker(deployment, scale):
     return current, status.get("availableReplicas", 0), settled
 
 
-def sample(db, client, config, state, now, *, apply=False):
+def worker_role(deployment):
+    containers = deployment["spec"]["template"]["spec"]["containers"]
+    # Reject envFrom: its contents are not visible in the Deployment snapshot.
+    if any(c.get("envFrom") for c in containers):
+        raise ValueError("V2 workers require explicit workflow and capabilities")
+    values = {}
+    identity_container = next(c for c in containers if any(e.get("name") == "WORKER_ID" for e in c.get("env", [])))
+    for container in containers:
+        for env in container.get("env", []):
+            if env.get("name") in ("WORKFLOW", "WORKER_CAPABILITIES"):
+                if container is not identity_container:
+                    raise ValueError("Workflow and capabilities must belong to the worker container")
+                if env["name"] in values or "valueFrom" in env or not isinstance(env.get("value"), str):
+                    raise ValueError("V2 workflow and capabilities must be unique literal values")
+                values[env["name"]] = env["value"]
+    if values.get("WORKFLOW") != "three-role-v2":
+        raise ValueError("V2 target must explicitly select three-role-v2")
+    caps = [value.strip() for value in values.get("WORKER_CAPABILITIES", "").split(",")]
+    if len(caps) != 3 or set(caps) != {"contribute:plot", "synthesize", "review:candidate"}:
+        raise ValueError("V2 target must advertise only plot, synthesize and candidate review")
+    return "plot"
+
+
+def sample(db, client, config, state, now, *, apply=False, workflow="v1"):
     deployment, scale = client.deployment(), client.scale()
     current, available, settled = validate_worker(deployment, scale)
-    queue = queue_stats(db)
+    if workflow == "three-role-v2":
+        if (config.minimum, config.maximum) != (1, 2):
+            raise ValueError("V2 plot pool requires bounds 1..2")
+        role = worker_role(deployment)
+        queue = queue_stats(db, workflow=workflow, role=role)
+    elif workflow == "v1":
+        queue = queue_stats(db)
+    else:
+        raise ValueError("Unsupported workflow")
     decision = decide(config, state, queue, current, available, now, settled=settled)
     result = {"queue": asdict(queue), "current": current, "available": available,
               "desired": decision.replicas, "reason": decision.reason,
@@ -193,7 +254,7 @@ def sample(db, client, config, state, now, *, apply=False):
     if apply and decision.replicas != current:
         # V2 task/role scheduling is not supported by this scaler. Block all
         # writes once its schema exists, even before the first v2 round.
-        if db.execute("SELECT to_regclass('storytelling.v2_results') IS NOT NULL AS enabled").fetchone()["enabled"]:
+        if workflow == "v1" and db.execute("SELECT to_regclass('storytelling.v2_results') IS NOT NULL AS enabled").fetchone()["enabled"]:
             raise RuntimeError("Scaler apply is disabled with the v2 schema.")
         # Loss of DB authority/leadership prevents this process from making a write.
         db.execute("SELECT 1")
@@ -206,6 +267,7 @@ def sample(db, client, config, state, now, *, apply=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True)
+    parser.add_argument("--workflow", choices=["v1", "three-role-v2"], default="v1")
     parser.add_argument("--namespace", default="storytelling")
     parser.add_argument("--min-replicas", type=int)
     parser.add_argument("--max-replicas", type=int)
@@ -224,6 +286,8 @@ def main(argv=None):
         config = ScalingConfig(1 if args.min_replicas is None else args.min_replicas,
                                2 if args.max_replicas is None else args.max_replicas, args.tasks_per_worker,
                                args.cooldown, args.oldest_seconds)
+        if args.workflow == "three-role-v2" and (config.minimum, config.maximum) != (1, 2):
+            raise ValueError("V2 plot pool requires bounds 1..2")
         if not 5 <= args.interval <= 60:
             raise ValueError("Sample interval must be between 5 and 60 seconds")
         client = KubernetesScaleClient.in_cluster(args.namespace, args.target)
@@ -242,7 +306,7 @@ def main(argv=None):
                 if db is None:
                     result = {"status": "standby", "reason": "another_scaler_holds_lock"}
                 else:
-                    result = sample(db, client, config, state, time.monotonic(), apply=args.apply)
+                    result = sample(db, client, config, state, time.monotonic(), apply=args.apply, workflow=args.workflow)
             except ScaleConflict:
                 result = {"status": "conflict", "applied": False}
             except (psycopg.Error, OSError, ValueError, RuntimeError, KeyError) as error:
