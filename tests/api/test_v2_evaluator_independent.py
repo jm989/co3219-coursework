@@ -1,0 +1,77 @@
+"""Evaluator v2 checks against disposable PostgreSQL and fixed HTTP worker results."""
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+import json
+import time
+
+import pytest
+from story_api import evaluate as ev
+from test_evaluate import database_env
+from test_v2_integration import stage, tick
+
+
+@pytest.fixture(autouse=True)
+def clean(admin):
+    admin.execute('TRUNCATE storytelling.stories CASCADE')
+
+
+def cfg(client, **kw):
+    return ev.Config(str(client.base_url), 'v2-test', 'local', 'fixture', stories=1,
+                     concurrency=1, timeout=20, poll_interval=.02, workers=3, **kw)
+
+
+def test_invalid_workflow_rejected_before_output_or_network(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(ev.Client, 'request', lambda *a, **k: pytest.fail('unexpected network'))
+    out = tmp_path / 'invalid.json'
+    with pytest.raises(ValueError):
+        ev.evaluate(cfg(client, workflow='invalid'), out)
+    assert not out.exists()
+
+
+@pytest.mark.parametrize('workflow', ['v1', 'three-role-v2'])
+def test_round_workflow_opt_in_and_lost_ack_reuses_exact_key(client, admin, monkeypatch, tmp_path, workflow):
+    original = ev.Client.request; calls = []
+    def request(self, method, path, **kwargs):
+        result = original(self, method, path, **kwargs)
+        if method == 'POST' and path.endswith('/rounds'):
+            calls.append((kwargs['key'], kwargs['body'].copy()))
+            if len(calls) == 1: raise ev.TransportFailure('transport_error')
+        return result
+    monkeypatch.setattr(ev.Client, 'request', request)
+    config = replace(cfg(client, workflow=workflow), timeout=.3, poll_interval=.02)
+    result = ev.evaluate(config, tmp_path / (workflow + '.json'))
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert ('workflow' not in calls[0][1]) if workflow == 'v1' else calls[0][1]['workflow'] == workflow
+    row = admin.execute('SELECT workflow, request_key FROM storytelling.rounds').fetchone()
+    assert row == (workflow, calls[0][0])
+    assert result['operator_declared_context']['workflow'] == workflow
+    assert not result['context_independently_verified']
+    assert admin.execute('SELECT count(*) FROM storytelling.rounds').fetchone()[0] == 1
+
+
+@pytest.mark.parametrize('outcome', ['initial', 'revised', 'rejected'])
+def test_v2_real_http_fixed_worker_integrity(client, admin, postgres, monkeypatch, tmp_path, outcome):
+    database_env(monkeypatch, postgres)
+    config = cfg(client, workflow='three-role-v2')
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(ev.evaluate, config, tmp_path / (outcome + '.json'), verify_db=True)
+        for _ in range(300):
+            row = admin.execute("SELECT id FROM storytelling.rounds WHERE workflow='three-role-v2'").fetchone()
+            if row: break
+            time.sleep(.02)
+        assert row, 'evaluator did not create v2 round'
+        rid = str(row[0])
+        for i in range(4): stage(client, postgres, rid, i)
+        stage(client, postgres, rid, 4, 'approve' if outcome == 'initial' else 'reject')
+        if outcome != 'initial':
+            stage(client, postgres, rid, 5)
+            stage(client, postgres, rid, 6, 'approve' if outcome == 'revised' else 'reject')
+        tick(postgres, rid)
+        result = future.result(timeout=20)
+    case = result['cases'][0]
+    assert case['outcome'] == ('rejected' if outcome == 'rejected' else 'completed'), case
+    assert case['database']['status'] == 'passed', case
+    assert len(case['database']['tasks']) == (5 if outcome == 'initial' else 7)
+    assert result['operator_declared_context']['workflow'] == 'three-role-v2'
+    assert not result['context_independently_verified']
+    assert json.loads((tmp_path / (outcome + '.json')).read_text()) == result
