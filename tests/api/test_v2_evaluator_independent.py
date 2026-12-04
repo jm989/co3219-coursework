@@ -93,3 +93,29 @@ def test_v2_real_http_fixed_worker_integrity(client, admin, postgres, monkeypatc
     assert result['operator_declared_context']['workflow'] == 'three-role-v2'
     assert not result['context_independently_verified']
     assert json.loads((tmp_path / (outcome + '.json')).read_text()) == result
+
+
+@pytest.mark.parametrize('corruption', ['candidate_author', 'candidate_text', 'contribution_author', 'contribution_text', 'contribution_role', 'task_status'])
+def test_verifier_rejects_corrupted_persisted_lineage(client, admin, postgres, monkeypatch, corruption):
+    database_env(monkeypatch, postgres)
+    story = client.post('/api/stories', json={'title':'integrity', **ev.SEED}).json()
+    response = client.post(f'/api/stories/{story["id"]}/rounds', headers={'Idempotency-Key':'integrity'},
+                           json={'prompt':ev.PROMPT, 'workflow':'three-role-v2'})
+    rid = response.json()['id']
+    for i in range(4): stage(client, postgres, rid, i)
+    stage(client, postgres, rid, 4, 'approve'); tick(postgres, rid)
+    current = client.get(f'/api/stories/{story["id"]}').json()
+    round_result = client.get(f'/api/stories/{story["id"]}/rounds/{rid}').json()
+    assert ev.verify_database(current, round_result, workflow='three-role-v2')['status'] == 'passed'
+    if corruption in ('candidate_author', 'candidate_text'):
+        key = 'author_worker_id' if corruption == 'candidate_author' else 'text'
+        admin.execute("UPDATE storytelling.tasks SET stage_input=jsonb_set(stage_input, %s, to_jsonb(%s::text)) WHERE round_id=%s AND stage_key='review:1'", (["candidate",key], 'tampered', rid))
+    elif corruption in ('contribution_author', 'contribution_text'):
+        key = 'author_worker_id' if corruption == 'contribution_author' else 'text'
+        admin.execute("UPDATE storytelling.tasks SET stage_input=jsonb_set(stage_input, %s, to_jsonb(%s::text)) WHERE round_id=%s AND stage_key='synthesis'", (['contributions','0',key], 'tampered', rid))
+    elif corruption == 'contribution_role':
+        admin.execute("UPDATE storytelling.v2_results SET result=jsonb_set(result, '{role}', '\"continuity\"') WHERE round_id=%s AND stage_key='contribution:plot'", (rid,))
+    else:
+        admin.execute("UPDATE storytelling.tasks SET status='failed' WHERE round_id=%s AND stage_key='contribution:plot'", (rid,))
+    with pytest.raises(ev.EvaluationError):
+        ev.verify_database(current, round_result, workflow='three-role-v2')
