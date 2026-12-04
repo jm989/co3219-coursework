@@ -2,7 +2,9 @@
   "source_hashes": {
     "api-authority-outage-20261204-0330.readback.json": "fbb253118fbde10769addeeaf5a3436aca2c0fae84802e421d0b77cee3a34461",
     "api-authority-outage-20261204-0330.supervisor.readback.json": "788de2207a3939d84d428737ecfcc4d0988865fd822bc93d7b19a32cea84cb7f",
-    "api-authority-outage-final-sql-20261204.json": "76f7713e2aa6c0fe816148eb5598f0d0413c91d2458bd96fd6c7a7715a3c3253"
+    "api-authority-outage-final-sql-20261204.json": "76f7713e2aa6c0fe816148eb5598f0d0413c91d2458bd96fd6c7a7715a3c3253",
+    "api-outage-final-nodes.json": "0dc6547dd597e6ff8737bf30d0df9310d5da8ab7acacfb1f0f04ed518277dfa5",
+    "api-outage-final-runtime.json": "a2cf25cd5e8add6d5b9c9af0ef1c63e54f65e46301258ba73ce2b220c37c9de3"
   },
   "reviewed_harness_sha256": "fa007ca89d14839205b26eaf7efe6b6c6dcea4a6c6336a10f9c89018f39d314b",
   "run_id": "768c3bfa-e92f-42f1-8872-cd89969ad569",
@@ -63,5 +65,29 @@
     "Supervisor down-start-to-healthy duration is not exact service unavailability or a continuous availability measurement.",
     "The journalled request failed at transport and no automatic retry was made.",
     "This test does not establish database high availability or node-loss recovery."
-  ]
+  ],
+  "post_test_health": {
+    "nodes_ready": [
+      "cloud1",
+      "cloud2",
+      "cloud3"
+    ],
+    "ready_deployments": {
+      "api": "1/1",
+      "coordinator": "1/1",
+      "character_dialogue": "1/1",
+      "continuity": "1/1",
+      "plot": "1/1",
+      "scaler": "0/0",
+      "pilot": "0/0"
+    },
+    "postgres_pod_ready": true,
+    "worker_restart_counts": {
+      "character_dialogue": 6,
+      "continuity": 7,
+      "plot": 3
+    },
+    "local_api_ready_and_ui_http_200": "reported separately by operator",
+    "scope": "point-in-time observation; restart counts increased after API interruption; cause not independently established"
+  }
 }
