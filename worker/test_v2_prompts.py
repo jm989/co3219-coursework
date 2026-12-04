@@ -23,6 +23,15 @@ class PromptBoundaries(unittest.TestCase):
                 self.assertIn(task['round_prompt'], prompt)
                 if task['stage_key'].startswith('contribution:'):
                     self.assertEqual(result['role'], task['input']['role'])
+                    wrapped = json.loads(prompt.split('Story context:\n', 1)[1])
+                    self.assertEqual(set(wrapped), {'story'})
+                    story = wrapped['story']
+                    canonical = story.split('Committed canonical story_context:\n', 1)[1].split('\nRound instruction (not committed story):\n', 1)[0]
+                    instruction = story.split('Round instruction (not committed story):\n', 1)[1]
+                    self.assertEqual(json.loads(canonical), task['story_context'])
+                    self.assertEqual(json.loads(instruction), {'round_prompt': task['round_prompt'], 'instructions': task['instructions']})
+                    self.assertNotIn('Parallel uncommitted contributions', story)
+                    self.assertNotIn('Uncommitted candidate', story)
                 else:
                     canonical = prompt.split('Committed canonical story_context:\n', 1)[1].split('\nRound instruction (not committed story):\n', 1)[0]
                     self.assertEqual(json.loads(canonical), task['story_context'])
