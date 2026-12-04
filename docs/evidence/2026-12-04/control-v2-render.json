@@ -1,0 +1,18 @@
+{
+  "sha256": "49c4dd3b2364f2416a489604c7fef6ce57b12a260c068a2fd7b28ebe930aa6c1",
+  "image": "co3219-story-control:git-8c0697b8740cfd26f34fef3fd1bc8a74e1ecb558",
+  "workflow": "three-role-v2",
+  "target": "story-worker-v2-plot",
+  "pool_bounds": [
+    1,
+    2
+  ],
+  "total_fleet_bounds": [
+    3,
+    4
+  ],
+  "sample_interval_seconds": 5,
+  "cooldown_seconds": 15,
+  "mode": "observe",
+  "scope": "local render only; RBAC/server validation/apply/measurements pending"
+}

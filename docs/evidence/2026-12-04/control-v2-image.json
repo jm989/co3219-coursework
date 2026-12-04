@@ -1,0 +1,13 @@
+{
+  "source_commit": "8c0697b8740cfd26f34fef3fd1bc8a74e1ecb558",
+  "image_tag": "co3219-story-control:git-8c0697b8740cfd26f34fef3fd1bc8a74e1ecb558",
+  "image_id": "sha256:af81a96a603273ecaad611c2c517217e13e30b9d8ddfb51442f89a4ce8779dee",
+  "archive_config_digest": "sha256:1f7f2cd32a4d8a0b5b61f380f8627b911dbc0b18cfadc3785aafb52972494443",
+  "archive_sha256": "99f5bfcc4246d92902a07e6f28ef00c90838c2d46ca39c759e3225c0743d3933",
+  "archive_bytes": 54068224,
+  "platform": "linux/arm64",
+  "configured_user": "10001:10001",
+  "observed_uid": 10001,
+  "scaler_evaluator_v2_help": "passed network-none/read-only/cap-drop/no-new-privileges",
+  "scope": "local packaging; scaler not deployed; live scaling/evaluation pending"
+}
