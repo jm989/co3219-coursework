@@ -6,15 +6,56 @@ Kubernetes server validation, RBAC apply, live replica changes and performance
 measurements remain pending. Keep #19 open until its live acceptance is evidenced.
 The existing deployed API/coordinator image is unchanged.
 
-## V2 compatibility and rollout gate
+## V2 plot-pool mode
 
-Before applying migration 005 or enabling v2 round creation, a coordinated
-operator must stop any older scaler and keep it disabled. Older images do not
-recognise v2 work and can scale down workers during a v2 round. The updated
-scaler refuses replica changes whenever the v2 schema exists, even with no
-active v2 rounds; observe mode remains available. This guard does not protect
-an older running binary. Scaling v2 requires separate compatible implementation,
-review and a coordinated rollout; issue #19 live acceptance remains open.
+The v2 scaler is local implementation preparation. `--workflow three-role-v2`
+opts into one plot pool with explicit bounds 1..2; the renderer remains
+observe-only. Before live use, agree the actual target Deployment, capacity,
+image distribution and one operator window. Confirm the other two role pools each
+remain at one replica, so this example changes the total fleet from 3 to 4 and
+back to 3. No cluster mutation, image import or live performance result follows
+from these files. Issue #19 remains open for live measurements.
+
+At each sample the scaler verifies the named Deployment/Scale identity and
+resourceVersion, pod-UID WORKER_ID, resources, and explicit literal environment
+in the worker container: `WORKFLOW=three-role-v2` and exactly
+`WORKER_CAPABILITIES=contribute:plot,synthesize,review:candidate` (order may
+vary). Ambiguous environment imports, duplicates, missing or additional
+capabilities and other roles fail closed. The namespace-wide leader lock still
+permits only one controller, with named-target get/scale RBAC and compare-and-set
+patch. Do not run additional role-pool controllers against the shared queue.
+
+V2 queue sampling includes pending and expired-reclaimable plot contribution,
+synthesis and candidate-review tasks, plus unexpired matching leases, from active
+rounds with matching current story/snapshot and a future deadline. The final
+valid second lease remains busy until expiry; exhausted, terminal, stale and
+other-role contribution work is excluded. This is an eligibility upper bound:
+review independence depends on actual worker identity, and other role pools may
+also service shared synthesis/review work. Pending demand does not guarantee an
+eligible plot worker or a scale-up. A valid matching lease prevents downscale.
+
+A sample and Kubernetes scale patch are separate operations. A claim or new
+work can arrive after an idle sample and before a downscale; this is not a drain
+handshake. Recovery depends on the existing lease timeout and must be tested in
+the coordinated live experiment. Resource budget, node capacity, readiness,
+model contention and overall fleet size remain operator responsibilities.
+
+V1 remains the default. Its scaler write guard still blocks apply when schema 005
+exists, and older scaler images must remain stopped. Before any v2 apply, build,
+review and distribute the new image, verify both v2-capable API/coordinator and
+worker readiness, reserve the operator window, and observe first. Example local
+render (replace target/image with observed reviewed values):
+
+```bash
+python3 -m scripts.render_scaler --workflow three-role-v2 \
+  --image co3219-story-api:git-REVIEWED --target ACTUAL-PLOT-DEPLOYMENT \
+  --min-replicas 1 --max-replicas 2 --output /tmp/co3219-v2-scaler
+```
+
+Target names must be lowercase Kubernetes DNS labels; the uppercase placeholders
+above are intentionally invalid until replaced. Rendering does not access or
+change Kubernetes. Check the actual manifest, target capacity and name with the
+operator before applying; append `--apply` only after the agreed observe step.
 
 ## Scope and policy
 
@@ -56,9 +97,8 @@ existing lease timeout; demonstrate that separately in the live failure tests.
 Before enabling this controller, agree the worker Deployment name, placement,
 capacity budget and min/max. It is not installed until #16/#17 provide a working
 worker/real-round baseline and a named shared operator window is reserved.
-No worker Deployment name is assumed. Only the current pool advertising both
-`propose` and `review` is supported; future phase/role pools need an agreed demand
-allocation before using this controller. Two independently controlled overlapping
+No worker Deployment name is assumed. V1 uses one pool advertising both
+`propose` and `review`; v2 supports the single plot pool described above. Two independently controlled overlapping
 pools would count the same work and are deliberately excluded from this slice.
 
 Every worker process must have a distinct identity. The controller requires one
