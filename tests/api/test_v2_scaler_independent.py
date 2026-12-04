@@ -139,3 +139,32 @@ def test_fake_kube_scale_up_cooldown_then_idle_down(client, admin, postgres):
         sample(db, kube, cfg, state, 20, apply=True, workflow='three-role-v2')
         sample(db, kube, cfg, state, 30, apply=True, workflow='three-role-v2')
         assert kube.patches == [2, 1]
+
+
+def test_expired_second_attempt_excluded_but_live_second_counted(client, admin, postgres):
+    _, rid = create(client); tick(postgres, rid)
+    first = claim(client, 'one', 'contribute:plot').json()
+    admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (first['task_id'],))
+    second = claim(client, 'two', 'contribute:plot').json()
+    assert second['attempt'] == 2
+    with connect(postgres) as db:
+        assert stats(db).leased == 1
+        admin.execute("UPDATE storytelling.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=%s", (second['task_id'],))
+        assert stats(db) == QueueStats(0, 0, 0, 0)
+
+
+def test_v1_work_is_not_counted_by_v2_pool(client, admin, postgres):
+    from test_tasks import seed_task
+    seed_task(client, admin)
+    with connect(postgres) as db:
+        assert queue_stats(db).pending == 1
+        assert stats(db) == QueueStats(0, 0, 0, 0)
+
+
+def test_shared_review_count_does_not_prove_worker_eligibility(client, admin, postgres):
+    _, rid = create(client)
+    for i in range(4): stage(client, postgres, rid, i)
+    tick(postgres, rid)
+    assert claim(client, 'worker-plot', 'review:candidate').status_code == 204
+    with connect(postgres) as db:
+        assert stats(db).pending_reviews == 1
