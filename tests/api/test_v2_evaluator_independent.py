@@ -152,3 +152,14 @@ def test_verify_db_refuses_admin_role_before_workload(client, postgres, monkeypa
     result = ev.evaluate(cfg(client, workflow='three-role-v2'), tmp_path/'admin.json', verify_db=True)
     assert result['run_error'] == 'runtime_login_required'
     assert 'workload_started_at' not in result
+
+
+def test_missing_v2_verification_grant_stops_before_story_creation(client, admin, postgres, monkeypatch, tmp_path):
+    database_env(monkeypatch, postgres)
+    admin.execute('REVOKE SELECT ON storytelling.v2_generation_starts FROM story_app')
+    try:
+        result = ev.evaluate(cfg(client, workflow='three-role-v2'), tmp_path/'missing-grant.json', verify_db=True)
+        assert result.get('run_error') and 'workload_started_at' not in result
+        assert admin.execute('SELECT count(*) FROM storytelling.stories').fetchone()[0] == 0
+    finally:
+        admin.execute('GRANT SELECT ON storytelling.v2_generation_starts TO story_app')
